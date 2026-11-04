@@ -10,7 +10,8 @@ $mensajes = [
     'csrf'      => 'La sesión del formulario expiró. Vuelve a intentarlo.',
 ];
 $error = $mensajes[$_GET['error'] ?? ''] ?? null;
-pagina_inicio('Crear cuenta');
+pagina_inicio('Crear cuenta', 'publico', '', [],
+    'Crea tu cuenta gratis en ' . nombre_portal() . ' y genera códigos QR estáticos sin costo. Con el plan Pro, QR dinámicos editables con estadísticas de escaneo.', 'registro.php');
 ?>
 <main id="contenido" class="acceso">
   <div class="acceso-form">

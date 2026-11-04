@@ -23,6 +23,15 @@ function url(string $ruta = ''): string
     return BASE_URL . ltrim($ruta, '/');
 }
 
+/** URL absoluta dentro del portal (pasarelas de pago, liga canónica y sitemap). Quita el "www." del host. */
+function url_absoluta(string $ruta = ''): string
+{
+    $https = (($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off')
+        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $host = preg_replace('/^www\./i', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+    return ($https ? 'https' : 'http') . '://' . $host . url($ruta);
+}
+
 /** Escapa texto para HTML */
 function e($valor): string
 {

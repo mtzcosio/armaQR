@@ -28,7 +28,7 @@ $grafDias = ['tipo' => 'line', 'etiquetas' => array_map(fn($f) => date('j/n', st
              'series' => [['nombre' => 'Escaneos', 'datos' => array_values($est['serie'])]]];
 $grafDisp = ['tipo' => 'doughnut', 'etiquetas' => array_keys($est['dispositivo']), 'series' => [['nombre' => 'Dispositivo', 'datos' => array_values($est['dispositivo'])]]];
 
-pagina_inicio($info['titulo'], 'publico', '', [], $info['intro']);
+pagina_inicio($info['titulo'], 'publico', '', [], $info['intro'], 'tipo.php?t=' . $tipo);
 cabecera_publica();
 ?>
 

@@ -23,7 +23,13 @@ function pagina_legal(string $tipo): void
     }
     $otro = $tipo === 'terminos' ? 'privacidad' : 'terminos';
 
-    pagina_inicio($doc['titulo'] ?? $info['titulo']);
+    // Solo la versión vigente sale en buscadores; las anteriores (?version=N) llevan noindex.
+    $descripcion = $doc && !$esAnterior && $versionPedida === null
+        ? ($tipo === 'terminos'
+            ? 'Términos y condiciones de uso de ' . nombre_portal() . ': cuentas, planes, pagos y uso de los códigos QR.'
+            : 'Aviso de privacidad de ' . nombre_portal() . ': qué datos recabamos, para qué los usamos y cómo ejercer tus derechos ARCO.')
+        : '';
+    pagina_inicio($doc['titulo'] ?? $info['titulo'], 'publico', '', [], $descripcion, $tipo . '.php');
     ?>
 <header class="cabecera con-borde">
   <div class="envoltura">

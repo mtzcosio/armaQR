@@ -19,7 +19,7 @@ $est = qr_tipo_ejemplo_estadisticas('menu');
 $grafDias = ['tipo' => 'line', 'etiquetas' => array_map(fn($f) => date('j/n', strtotime($f)), array_keys($est['serie'])),
              'series' => [['nombre' => 'Escaneos', 'datos' => array_values($est['serie'])]]];
 pagina_inicio('Genera códigos QR gratis', 'publico', '', [],
-    'Crea códigos QR gratis para tu negocio. Con un QR dinámico cambias el contenido sin reimprimir, muestras tu menú, PDF, cupón o tarjeta de contacto y ves cuántas personas lo escanean.');
+    'Crea códigos QR gratis para tu negocio. Con un QR dinámico cambias el contenido sin reimprimir, muestras tu menú, PDF, cupón o tarjeta de contacto y ves cuántas personas lo escanean.', '');
 ?>
 <?php cabecera_publica(); ?>
 
@@ -281,6 +281,32 @@ pagina_inicio('Genera códigos QR gratis', 'publico', '', [],
     </div>
   </section>
 </main>
+
+<?php
+// Datos estructurados para buscadores: el sitio y la aplicación con el precio de cada plan.
+$jsonLd = [
+    '@context' => 'https://schema.org',
+    '@graph' => [
+        ['@type' => 'WebSite', 'name' => nombre_portal(), 'url' => url_absoluta(), 'inLanguage' => 'es-MX'],
+        [
+            '@type' => 'WebApplication',
+            'name' => nombre_portal(),
+            'url' => url_absoluta(),
+            'applicationCategory' => 'BusinessApplication',
+            'operatingSystem' => 'Web',
+            'inLanguage' => 'es-MX',
+            'description' => 'Generador de códigos QR estáticos gratis y QR dinámicos editables con estadísticas de escaneo.',
+            'offers' => array_values(array_map(fn($p) => [
+                '@type' => 'Offer',
+                'name' => $p['nombre'],
+                'price' => number_format($p['precio_mensual'], 2, '.', ''),
+                'priceCurrency' => $p['moneda'] ?: APP_MONEDA,
+            ], $planes)),
+        ],
+    ],
+];
+?>
+<script type="application/ld+json"><?= json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 
 <?php pie_publico(); ?>
 <?php pagina_fin('publico', [CDN_QR, CDN_CHART]); ?>

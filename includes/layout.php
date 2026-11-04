@@ -142,11 +142,15 @@ function insignia_estatus(string $estatus): string
  * Abre la página.
  * $area: 'publico' | 'app' | 'admin'
  * $descripcion: resumen para buscadores y para la vista previa al compartir la liga (Open Graph).
+ *   Una página sin descripción (login, recuperar, paneles…) lleva noindex: no sale en buscadores.
+ * $canonica: ruta de la liga canónica ('' = portada), para que index.php, www o parámetros extra
+ *   no cuenten como páginas duplicadas. Solo en páginas con descripción.
  */
-function pagina_inicio(string $titulo, string $area = 'publico', string $activo = '', array $estilos = [], string $descripcion = ''): void
+function pagina_inicio(string $titulo, string $area = 'publico', string $activo = '', array $estilos = [], string $descripcion = '', ?string $canonica = null): void
 {
     $tituloCompleto = $titulo ? "$titulo · " . nombre_portal() : nombre_portal();
     $logo = configuracion_activa()['portal_logo_url'] ?? '';
+    $indexable = $area === 'publico' && $descripcion !== '';
     ?>
 <!doctype html>
 <html lang="es-MX">
@@ -155,6 +159,13 @@ function pagina_inicio(string $titulo, string $area = 'publico', string $activo 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <?= tema_script(configuracion_activa()) ?>
   <title><?= e($tituloCompleto) ?></title>
+  <?php if (!$indexable): ?>
+  <meta name="robots" content="noindex, follow">
+  <?php endif; ?>
+  <?php if ($indexable && $canonica !== null): ?>
+  <link rel="canonical" href="<?= e(url_absoluta($canonica)) ?>">
+  <meta property="og:url" content="<?= e(url_absoluta($canonica)) ?>">
+  <?php endif; ?>
   <?php if ($descripcion !== ''): ?>
   <meta name="description" content="<?= e($descripcion) ?>">
   <meta property="og:type" content="website">

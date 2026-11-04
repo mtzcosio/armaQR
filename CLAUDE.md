@@ -19,7 +19,7 @@ Especificación de negocio y BD: [docs/01-qr-saas-modelo-y-base-de-datos.md](doc
 ## Stack y entorno
 
 - PHP 8.2 sin framework ni Composer, MySQL/MariaDB, XAMPP en Windows. URL local: `http://localhost/QR/`.
-- `BASE_URL` se calcula solo en [config.php](config.php); usar siempre `url()`, `url_app()` y `asset()` para rutas.
+- `BASE_URL` se calcula solo en [config.php](config.php); usar siempre `url()`, `url_app()` y `asset()` para rutas, y `url_absoluta()` (también en config.php; quita el `www.`) cuando hace falta la URL completa.
 - Zona horaria `America/Mexico_City`. La conexión hace `SET time_zone` con esa zona (`Database::ZONA_HORARIA`), así que `NOW()` y `CURRENT_TIMESTAMP` coinciden con PHP aunque el MySQL de Hostinger esté en UTC.
 - Credenciales de BD en `database/.env` (ignorado por git; plantilla en `database/.env.example`). Conexión: `App\Core\Database::connection()` → helper `datos_pdo()`. Si la BD no responde (errores 2002/2006/2013), el manejador global de `Database.php` muestra una página 503 breve sin datos del servidor y deja el detalle en el log.
 - Front sin build: [assets/css/app.css](assets/css/app.css) (hoja única) y [assets/js/app.js](assets/js/app.js) (vanilla JS). La imagen del QR se genera **en el navegador** con `qrcode-generator` desde CDN (`CDN_QR` en [includes/layout.php](includes/layout.php)); PNG/SVG/PDF se exportan desde JS.
@@ -50,7 +50,7 @@ Los scripts de `database/` y `tests/` solo corren por CLI (devuelven 404 en web)
 El código real es **PHP procedural, una página por archivo**. Existe una capa MVC delgada que solo envuelve algunas páginas:
 
 - [index.php](index.php) ejecuta `App\Core\Application` (router en [app/Core/Application.php](app/Core/Application.php)) → `PageController` → `app/Views/*.php`. Esas vistas **solo hacen `include` del archivo procedural original** (definiendo `MVC_CONTROLLER_RUNNING` o `MVC_LEGACY`).
-- No hay reescritura global de URLs: Apache sirve cada `.php` directamente (`/QR/app/crear.php`, `/QR/admin/usuarios.php`…). La única regla de rewrite es `/r/{codigo}` → `r.php?c=` en [.htaccess](.htaccess).
+- No hay reescritura global de URLs: Apache sirve cada `.php` directamente (`/QR/app/crear.php`, `/QR/admin/usuarios.php`…). Las únicas reglas de rewrite, en [.htaccess](.htaccess): `www.` → dominio sin www (301), `/r/{codigo}` → `r.php?c=`, `robots.txt` → [robots.php](robots.php) y `sitemap.xml` → [sitemap.php](sitemap.php).
 - `app/Models/MockRepository.php` e [includes/mock.php](includes/mock.php) son restos de la etapa mock; solo los usan las pruebas. Los datos reales salen de [includes/datos.php](includes/datos.php) y `DatabaseRepository`.
 
 **Para una página nueva, sigue el patrón procedural** (no hace falta tocar el router):
@@ -67,7 +67,7 @@ pagina_inicio('Título', 'app', 'clave-menu'); // área: publico | app | admin
 
 | Carpeta | Qué hay |
 |---|---|
-| raíz | Páginas públicas: `index.php` (landing + generador), `login`, `registro`, `recuperar`, `restablecer`, `verificar`, `privacidad`, `terminos`, `r.php`, `tipo.php?t=` (página explicativa de cada tipo dinámico) y `ejemplo.php?t=` (su ejemplo con datos ficticios, dentro de un teléfono) |
+| raíz | Páginas públicas: `index.php` (landing + generador, con JSON-LD de los planes), `robots.php` y `sitemap.php` (una página pública nueva que deba salir en buscadores va en `sitemap_paginas()` con descripción y canónica), `login`, `registro`, `recuperar`, `restablecer`, `verificar`, `privacidad`, `terminos`, `r.php`, `tipo.php?t=` (página explicativa de cada tipo dinámico) y `ejemplo.php?t=` (su ejemplo con datos ficticios, dentro de un teléfono) |
 | [app/](app/) | Panel del cliente: `index` (Mis QR), `crear` (crear/editar en 3 pasos: tipo, contenido y diseño del QR, con un teléfono de vista previa; `?tipo=` llega con ese tipo elegido), `vista-pagina` (POST: HTML de la vista previa en vivo), `estadisticas` (más `estadisticas-csv`: exporta cada escaneo del periodo), `csv` (masivo), `plan` |
 | [admin/](admin/) | Panel admin: `index`, `usuarios`/`usuario`, `qrs` (moderación), `planes`, `pagos`, `correos`/`correo`/`correo-variables`/`correo-ver`, `legales`/`legal`, `configuracion` |
 | [auth/](auth/) | **Endpoints POST** (acciones): login, registro, logout, qr, qr-csv, pago, planes, usuarios, correos, legales, configuracion, recuperar, restablecer, verificar. Validan método, CSRF y permisos, luego `flash()` + `redirigir()` (PRG) |
@@ -80,7 +80,7 @@ pagina_inicio('Título', 'app', 'clave-menu'); // área: publico | app | admin
 
 ### Módulos en `includes/` (prefijo = módulo)
 
-- `layout.php`: `pagina_inicio()` (su 5.º parámetro es la descripción para buscadores y Open Graph)/`panel_inicio()`/`pagina_fin()`, `cabecera_publica()`/`pie_publico()` (landing y páginas de tipos), `icono()`, `aviso()`, `insignia_*()`, `url_app()`, `asset()`. Carga config, seguridad, datos y tema.
+- `layout.php`: `pagina_inicio()` (5.º parámetro: descripción para buscadores y Open Graph; sin ella la página lleva `noindex`. 6.º: ruta de la liga canónica)/`panel_inicio()`/`pagina_fin()`, `cabecera_publica()`/`pie_publico()` (landing y páginas de tipos), `icono()`, `aviso()`, `insignia_*()`, `url_app()`, `asset()`. Carga config, seguridad, datos y tema.
 - `seguridad.php`: inicia la sesión, `redirigir()`, `csrf_token()/csrf_campo()/csrf_valido()`, `flash()/flash_tomar()`, `limite_*()` (bloqueo por intentos fallidos, guardado en archivos).
 - `datos.php`: consultas `datos_*()` (planes, usuarios, QR, pagos, series de escaneos, resumen admin), `configuracion_activa()`, `nombre_portal()`, `dominio_portal()`.
 - `qr.php`: `qr_contenido()` (debe coincidir con `construirContenido()` de app.js), límites de plan (`qr_limite_alcanzado`, `qr_ajustar_al_plan`: al bajar de plan pausa los dinámicos más nuevos que excedan el límite), `qr_insertar`, `qr_por_codigo`, `qr_registrar_escaneo` (IP como `sha256(ip + sal)`, la sal se guarda en `configuracion.escaneos_sal`), detección de robots y agente.

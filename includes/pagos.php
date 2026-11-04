@@ -62,15 +62,6 @@ function conekta_activo(): bool
     return pago_clave('pago_conekta') !== '' && pago_habilitado('conekta');
 }
 
-/** URL absoluta dentro del portal (las pasarelas necesitan direcciones completas para regresar). */
-function url_absoluta(string $ruta = ''): string
-{
-    $https = (($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off')
-        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    return ($https ? 'https' : 'http') . '://' . $host . url($ruta);
-}
-
 function pago_centavos(float $pesos): int
 {
     return (int) round($pesos * 100);
