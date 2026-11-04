@@ -99,7 +99,7 @@ pagina_inicio('Estadísticas', 'app', 'estadisticas');
     </div>
   <?php endif; ?>
 
-  <div class="<?= $esPago ? '' : 'contenido-bloqueado' ?>" style="display:grid;gap:22px" <?= $esPago ? '' : 'aria-hidden="true"' ?>>
+  <div class="<?= $esPago ? '' : 'contenido-bloqueado' ?>" style="display:grid;grid-template-columns:minmax(0,1fr);gap:22px" <?= $esPago ? '' : 'aria-hidden="true"' ?>>
     <section class="cifras" aria-label="Resumen del periodo">
       <div class="cifra destaca"><span>Escaneos</span><strong><?= numero($total) ?></strong><?php if ($conAnterior): ?><small class="<?= $cambio >= 0 ? 'sube' : 'baja' ?>"><?= ($cambio >= 0 ? '+' : '') . $cambio ?>% vs. periodo anterior</small><?php else: ?><small>Últimos <?= $dias ?> días</small><?php endif; ?></div>
       <div class="cifra"><span>Personas distintas</span><strong><?= numero($unicos) ?></strong><small>Aproximado por IP anónima</small></div>

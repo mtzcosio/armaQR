@@ -810,10 +810,15 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            // Al cambiar el ancho (girar el celular), la leyenda de la dona y las etiquetas se acomodan.
+            onResize: (grafica, tam) => {
+              if (dona) grafica.options.plugins.legend.position = tam.width < 380 ? 'bottom' : 'right';
+              else grafica.options.scales.x.ticks.maxTicksLimit = tam.width < 420 ? 5 : 8;
+            },
             interaction: { mode: 'index', intersect: false },
             cutout: dona ? '68%' : undefined,
             plugins: {
-              legend: { display: d.series.length > 1 || dona, position: dona ? 'right' : 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } },
+              legend: { display: d.series.length > 1 || dona, position: dona ? (lienzo.parentElement.clientWidth < 380 ? 'bottom' : 'right') : 'top', align: dona ? 'center' : 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } },
               tooltip: {
                 backgroundColor: c('--oscuro'), titleColor: c('--sobre-oscuro'), bodyColor: c('--sobre-oscuro'),
                 padding: 10, cornerRadius: 8, displayColors: d.series.length > 1,
@@ -821,7 +826,7 @@
               },
             },
             scales: dona ? {} : {
-              x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+              x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: lienzo.parentElement.clientWidth < 420 ? 5 : 8, maxRotation: 0 } },
               y: { grid: { color: c('--linea') }, border: { display: false }, beginAtZero: true, ticks: { maxTicksLimit: 5, callback: v => (d.moneda ? '$' : '') + Number(v).toLocaleString('es-MX') } },
             },
           },

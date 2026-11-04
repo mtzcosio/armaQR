@@ -72,7 +72,8 @@ function estadisticas_mapa_calor(array $mapa): string
     $html = '<div class="mapa-calor-contenedor"><table class="mapa-calor"><caption class="oculto-visual">Escaneos por día de la semana y hora</caption>'
         . '<thead><tr><td></td>';
     for ($h = 0; $h < 24; $h++) {
-        $html .= '<th scope="col"><span' . ($h % 3 !== 0 ? ' class="mapa-calor-tenue"' : '') . '>' . $h . '</span></th>';
+        $clase = $h % 6 === 0 ? '' : ($h % 3 === 0 ? ' class="mapa-calor-media"' : ' class="mapa-calor-tenue"');
+        $html .= '<th scope="col"><span' . $clase . '>' . $h . '</span></th>';
     }
     $html .= '</tr></thead><tbody>';
     foreach (ESTADISTICAS_DIAS_SEMANA as $d => $dia) {

@@ -120,7 +120,7 @@ pagina_inicio('Genera códigos QR gratis', 'publico', '', [],
           <ul class="lista-check">
             <li><?= icono('check') ?> Cambias el contenido sin reimprimir</li>
             <li><?= icono('check') ?> Muestra tu menú, PDF, cupón o contacto en una página con tus colores</li>
-            <li><?= icono('check') ?> Cada escaneo se guarda en tus gráficas: día, hora, ciudad y dispositivo (<a class="enlace" href="#estadisticas">ver ejemplo</a>)</li>
+            <li><?= icono('check') ?> <span>Cada escaneo se guarda en tus gráficas: día, hora, ciudad y dispositivo (<a class="enlace" href="#estadisticas">ver ejemplo</a>)</span></li>
             <li><?= icono('check') ?> Lo pausas cuando termina una promoción</li>
             <li><?= icono('check') ?> Incluido desde el plan Pro</li>
           </ul>
@@ -159,7 +159,7 @@ pagina_inicio('Genera códigos QR gratis', 'publico', '', [],
           </section>
           <section class="caja">
             <div class="caja-cabeza"><div><h3>¿Desde dónde lo escanean?</h3><p>País y ciudad aproximados</p></div></div>
-            <div class="caja-cuerpo"><?= estadisticas_ubicacion(['paises' => [], 'ciudades' => array_slice($est['ciudades'], 0, 4), 'sin_ubicacion' => 0], false) ?></div>
+            <div class="caja-cuerpo"><?= estadisticas_ubicacion(['paises' => $est['paises'], 'ciudades' => array_slice($est['ciudades'], 0, 4), 'sin_ubicacion' => 0], false) ?></div>
           </section>
         </div>
 
