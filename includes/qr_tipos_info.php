@@ -179,7 +179,9 @@ function qr_tipo_ejemplo_datos(string $tipo): array
             ['imagen' => $a('logo-cafe.svg')]],
         'vcard' => [['pg' => ['vcard' => ['nombre' => 'Ana López Martínez', 'cargo' => 'Directora comercial', 'empresa' => 'Inmobiliaria Horizonte',
             'telefono' => '55 1234 5678', 'email' => 'ana.lopez@example.com', 'web' => 'https://www.example.com',
-            'direccion' => 'Av. Insurgentes Sur 1234, Del Valle, CDMX', 'nota' => 'Atención de lunes a sábado. Escríbeme por WhatsApp para agendar una visita.']], 'pagina_estilo' => $paleta(1)],
+            'direccion' => 'Av. Insurgentes Sur 1234, Del Valle, CDMX', 'nota' => 'Atención de lunes a sábado. Escríbeme por WhatsApp para agendar una visita.',
+            'whatsapp' => '55 1234 5678', 'whatsapp_mensaje' => 'Hola Ana, quiero agendar una visita',
+            'redes' => ['linkedin' => 'https://www.linkedin.com/in/example', 'facebook' => 'https://www.facebook.com/example']]], 'pagina_estilo' => $paleta(1)],
             ['imagen' => $a('foto-contacto.svg')]],
         'menu' => [['pg' => ['menu' => ['titulo' => 'Taquería Don Chuy', 'descripcion' => "Abierto de martes a domingo, de 13:00 a 23:00.\nServicio a domicilio en la colonia.",
             'secciones' => [

@@ -250,6 +250,10 @@ function qr_pagina_formularios(array $valores, array $guardados): void
                     . qr_pagina_entrada($tipo, ['web'], 'Sitio web', $val('web'), ['max' => 2048, 'modo' => 'url', 'placeholder' => 'tunegocio.mx'])
                     . qr_pagina_entrada($tipo, ['direccion'], 'Dirección', $val('direccion'), ['max' => 250])
                     . qr_pagina_area($tipo, ['nota'], 'Nota', $val('nota'), ['max' => 500]));
+                echo $grupo('WhatsApp', 'Un botón para que te escriban', 'mensaje',
+                    qr_pagina_entrada($tipo, ['whatsapp'], 'Número de WhatsApp', $val('whatsapp'), ['max' => 30, 'tipo' => 'tel', 'placeholder' => '55 1234 5678', 'ayuda' => 'A 10 dígitos o con lada internacional.'])
+                    . qr_pagina_entrada($tipo, ['whatsapp_mensaje'], 'Mensaje inicial', $val('whatsapp_mensaje'), ['max' => 500, 'placeholder' => 'Hola, vi tu tarjeta y quiero más información', 'ayuda' => 'Aparece ya escrito al abrir el chat.']), false);
+                echo $grupo('Redes sociales', 'Enlaces a tus perfiles', 'compartir', qr_pagina_campos_redes($tipo, is_array($v['redes'] ?? null) ? $v['redes'] : []), false);
                 break;
 
             case 'menu':

@@ -204,6 +204,7 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
 
         case 'vcard': ?>
           <?= $enlace($base . '?descargar=vcf', icono('descargar', 18) . ' Guardar contacto') ?>
+          <?php if (($c['whatsapp'] ?? '') !== '') echo $enlace(qr_pagina_whatsapp_url($c['whatsapp'], (string) ($c['whatsapp_mensaje'] ?? '')), icono('mensaje', 18) . ' Enviar WhatsApp', 'micrositio-boton secundario'); ?>
           <ul class="micrositio-datos">
             <?php if ($c['telefono'] !== ''): ?><li><span>Teléfono</span><a href="tel:<?= e(preg_replace('/[^\d+]/', '', $c['telefono'])) ?>"><?= e($c['telefono']) ?></a></li><?php endif; ?>
             <?php if ($c['email'] !== ''): ?><li><span>Correo</span><a href="mailto:<?= e($c['email']) ?>"><?= e($c['email']) ?></a></li><?php endif; ?>
@@ -211,6 +212,11 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
             <?php if ($c['direccion'] !== ''): ?><li><span>Dirección</span><a href="<?= e(qr_pagina_mapa($c['direccion'])) ?>" rel="noopener"><?= e($c['direccion']) ?></a></li><?php endif; ?>
             <?php if ($c['nota'] !== ''): ?><li><span>Nota</span><p><?= qr_pagina_parrafo($c['nota']) ?></p></li><?php endif; ?>
           </ul>
+          <?php if (!empty($c['redes'])): ?>
+            <div class="micrositio-redes">
+              <?php foreach ($c['redes'] as $red => $url) echo $enlace($url, e(QR_PAGINA_REDES[$red] ?? $red), 'micrositio-boton secundario'); ?>
+            </div>
+          <?php endif; ?>
         <?php break;
 
         case 'menu':

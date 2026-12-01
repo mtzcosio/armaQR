@@ -74,6 +74,22 @@ $prueba('Redes: sin ninguna', $falla('redes', ['titulo' => 'Café', 'redes' => [
 
 $prueba('Empresa: correo inválido', $falla('empresa', ['nombre' => 'X', 'email' => 'no']) !== null);
 $prueba('vCard: sin nombre', $falla('vcard', ['nombre' => '']) !== null);
+$vcardWa = $pagina('vcard', ['nombre' => 'Ana', 'whatsapp' => '55 1234-5678', 'whatsapp_mensaje' => 'Hola, ¿qué tal?',
+    'redes' => ['linkedin' => 'linkedin.com/in/ana', 'x' => 'https://x.com/ana', 'facebook' => '']])['campos'];
+$prueba('vCard: WhatsApp solo dígitos', $vcardWa['whatsapp'] === '5512345678');
+$prueba('vCard: enlace de WhatsApp', qr_pagina_whatsapp_url($vcardWa['whatsapp'], $vcardWa['whatsapp_mensaje']) === 'https://wa.me/525512345678?text=Hola%2C%20%C2%BFqu%C3%A9%20tal%3F');
+$prueba('vCard: redes opcionales', $vcardWa['redes'] === ['x' => 'https://x.com/ana', 'linkedin' => 'https://linkedin.com/in/ana'], json_encode($vcardWa['redes']));
+$prueba('vCard: sin WhatsApp ni redes', ($v0 = $pagina('vcard', ['nombre' => 'Ana', 'whatsapp_mensaje' => 'Hola'])['campos'])['whatsapp'] === '' && $v0['whatsapp_mensaje'] === '' && $v0['redes'] === []);
+$prueba('vCard: WhatsApp inválido', $falla('vcard', ['nombre' => 'Ana', 'whatsapp' => '12345']) !== null);
+$prueba('vCard: red inválida', $falla('vcard', ['nombre' => 'Ana', 'redes' => ['linkedin' => 'javascript:alert(1)']]) !== null);
+$prueba('vCard: perfiles en el .vcf', str_contains(qr_pagina_vcard($vcardWa), 'X-SOCIALPROFILE;TYPE=linkedin:https://linkedin.com/in/ana') && str_contains(qr_pagina_vcard($vcardWa), 'X-SOCIALPROFILE;TYPE=twitter:'));
+ob_start();
+qr_pagina_mostrar(['tipo_contenido' => 'vcard', 'campos' => $vcardWa, 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
+$paginaVcard = ob_get_clean();
+$prueba('vCard: botón de WhatsApp y redes en la página', str_contains($paginaVcard, 'href="https://wa.me/525512345678?text=') && str_contains($paginaVcard, '>LinkedIn</a>') && str_contains($paginaVcard, '>X (Twitter)</a>'));
+ob_start();
+qr_pagina_mostrar(['tipo_contenido' => 'vcard', 'campos' => ['nombre' => 'Ana', 'cargo' => '', 'empresa' => '', 'telefono' => '', 'email' => '', 'web' => '', 'direccion' => '', 'nota' => '', 'imagen' => null], 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
+$prueba('vCard: las guardadas antes siguen funcionando', !str_contains(ob_get_clean(), 'wa.me'));
 $prueba('E-mail: obligatorio', $falla('email', ['email' => '']) !== null);
 
 // --- Archivos obligatorios y conservados al editar ---

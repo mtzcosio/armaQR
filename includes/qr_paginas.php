@@ -201,6 +201,27 @@ function qr_pagina_video_incrustado(string $url): ?string
     return null;
 }
 
+/** Número de WhatsApp: solo dígitos, de 10 a 15 ('' si viene vacío). */
+function qr_pagina_whatsapp(string $valor, string $etiqueta): string
+{
+    $digitos = (string) preg_replace('/\D/', '', $valor);
+    if ($digitos === '') {
+        return '';
+    }
+    if (strlen($digitos) < 10 || strlen($digitos) > 15) {
+        qr_pagina_falta("Revisa {$etiqueta}: escribe el número a 10 dígitos (o con lada internacional).");
+        return '';
+    }
+    return $digitos;
+}
+
+/** Enlace wa.me para escribir por WhatsApp; a 10 dígitos se toma como número de México (52). */
+function qr_pagina_whatsapp_url(string $numero, string $mensaje = ''): string
+{
+    $numero = strlen($numero) === 10 ? '52' . $numero : $numero;
+    return 'https://wa.me/' . $numero . ($mensaje !== '' ? '?text=' . qr_encode_uri_component($mensaje) : '');
+}
+
 /** Enlaces de redes (claves de QR_PAGINA_REDES) que vienen en $v['redes']. */
 function qr_pagina_redes(array $v): array
 {
@@ -407,9 +428,14 @@ function qr_pagina_campos(string $tipo, array $v, array $subidos, array $anterio
                   'telefono' => qr_pagina_telefono($t('telefono', 30), 'el teléfono'),
                   'email' => qr_pagina_email($t('email', 190), 'el correo'),
                   'web' => qr_pagina_url($t('web', 2048), 'el sitio web'),
-                  'direccion' => $t('direccion', 250), 'nota' => $t('nota', 500)];
+                  'direccion' => $t('direccion', 250), 'nota' => $t('nota', 500),
+                  'whatsapp' => qr_pagina_whatsapp($t('whatsapp', 30), 'el número de WhatsApp'),
+                  'whatsapp_mensaje' => $t('whatsapp_mensaje', 500), 'redes' => qr_pagina_redes($v)];
             if ($c['nombre'] === '') {
                 qr_pagina_falta('Escribe el nombre del contacto.');
+            }
+            if ($c['whatsapp'] === '') {
+                $c['whatsapp_mensaje'] = '';
             }
             $c['imagen'] = $archivo('imagen', 'la foto', 'imagen', false);
             return $c;
@@ -687,6 +713,12 @@ function qr_pagina_vcard(array $c): string
     }
     if (($c['direccion'] ?? '') !== '') {
         $lineas[] = 'ADR;TYPE=WORK:;;' . qr_escapar_vcard($c['direccion']) . ';;;;';
+    }
+    // Perfiles de redes (los lee iPhone; los demás ignoran la propiedad X-).
+    foreach ((array) ($c['redes'] ?? []) as $red => $url) {
+        if (isset(QR_PAGINA_REDES[$red]) && is_string($url)) {
+            $lineas[] = 'X-SOCIALPROFILE;TYPE=' . ($red === 'x' ? 'twitter' : $red) . ':' . qr_escapar_vcard($url);
+        }
     }
     $foto = is_string($c['imagen'] ?? null) ? dirname(__DIR__) . '/' . $c['imagen'] : '';
     if ($foto !== '' && preg_match('/\.(jpg|png)$/', $foto, $m) && is_file($foto) && filesize($foto) <= 1048576) {
