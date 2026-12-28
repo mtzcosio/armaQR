@@ -793,6 +793,49 @@ fieldset.sin-borde:disabled { opacity: .6; }
 .micrositio-icono { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: color-mix(in srgb, var(--sobre-acento-pagina) 18%, transparent); }
 .micrositio-destino { margin: 0; padding: 14px; border-radius: var(--r); background: var(--superficie-alterna); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .micrositio-vacio { display: grid; justify-items: center; gap: 8px; margin: 0; padding: 26px 16px; border: 2px dashed var(--linea); border-radius: var(--r); color: var(--gris); font-size: 14px; text-align: center; }
+/* vCard: foto de fondo, foto en círculo encima, redes y acciones en íconos */
+.vcard-cabeza { display: grid; justify-items: center; gap: 6px; padding: 0 20px 22px; text-align: center; }
+.vcard-fondo { justify-self: stretch; margin: 0 -20px; height: 170px; overflow: hidden; background: linear-gradient(135deg, var(--acento), color-mix(in srgb, var(--acento) 60%, #000)); }
+.vcard-fondo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vcard-foto { position: relative; width: 116px; height: 116px; margin-top: -64px; border-radius: 50%; border: 4px solid var(--blanco); background: var(--blanco); object-fit: cover; box-shadow: var(--sombra); }
+.vcard-iniciales { display: grid; place-items: center; background: color-mix(in srgb, var(--acento) 14%, var(--blanco)); color: var(--acento); font-family: var(--fuente-titulo); font-size: 40px; font-weight: 800; }
+.vcard-cabeza h1 { margin: 8px 0 0; font-family: var(--fuente-titulo); font-size: clamp(24px, 6vw, 30px); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.vcard-sub { margin: 0; color: var(--gris); font-weight: 600; }
+.vcard-redes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.vcard-red { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--acento) 12%, var(--blanco)); color: var(--acento); transition: transform .15s; }
+.vcard-acciones { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 6px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--linea); }
+.vcard-accion { display: grid; justify-items: center; gap: 6px; width: 70px; padding: 0; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.vcard-accion-icono { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: color-mix(in srgb, var(--acento) 12%, var(--blanco)); color: var(--acento); transition: transform .15s; }
+.vcard-accion.principal .vcard-accion-icono { background: var(--acento); color: var(--sobre-acento-pagina); }
+.vcard-red:hover, .vcard-accion:hover .vcard-accion-icono { transform: translateY(-2px); }
+.vcard-red:focus-visible, .vcard-accion:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .vcard-red, .vcard-accion-icono { transition: none; } }
+.vcard-cifras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.vcard-cifras li { display: grid; gap: 2px; padding: 14px 8px; border-radius: var(--r); background: color-mix(in srgb, var(--acento) 10%, var(--blanco)); text-align: center; }
+.vcard-cifras strong { font-family: var(--fuente-titulo); font-size: 26px; line-height: 1.1; color: var(--acento); overflow-wrap: anywhere; }
+.vcard-cifras span { font-size: 13px; color: var(--gris); }
+.vcard-servicios { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.vcard-servicios li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--linea); border-radius: var(--r); }
+.vcard-servicios p { margin: 2px 0 0; font-size: 14px; color: var(--gris); overflow-wrap: anywhere; }
+.vcard-servicio-icono { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--acento) 12%, var(--blanco)); color: var(--acento); }
+.vcard-titulo-contacto { margin: 8px 0 -4px; padding-bottom: 6px; border-bottom: 2px solid var(--acento); font-family: var(--fuente-titulo); font-size: 20px; }
+.vcard-compartir { display: grid; justify-items: center; gap: 8px; margin-top: 6px; padding: 18px; border-radius: var(--r); background: color-mix(in srgb, var(--acento) 8%, var(--blanco)); text-align: center; }
+.vcard-compartir h2 { margin: 0; font-family: var(--fuente-titulo); font-size: 20px; }
+.vcard-qr { display: grid; place-items: center; width: 180px; min-height: 180px; padding: 8px; border-radius: var(--r-chico); background: var(--blanco); }
+.vcard-qr canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.micrositio-galeria a { display: block; cursor: zoom-in; }
+/* Visor de fotos de las galerías (lo arma app.js) */
+.visor { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; background: color-mix(in srgb, var(--oscuro) 94%, transparent); color: var(--sobre-oscuro); }
+.visor[open] { display: grid; grid-template-rows: auto 1fr auto; }
+.visor::backdrop { background: color-mix(in srgb, var(--oscuro) 94%, transparent); }
+.visor-barra { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; font-size: 14px; }
+.visor-foto { display: grid; place-items: center; min-height: 0; padding: 0 10px; touch-action: pan-y; }
+.visor-foto img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; user-select: none; }
+.visor-pie { display: flex; justify-content: center; gap: 16px; padding: 12px 14px 18px; }
+.visor button { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--sobre-oscuro) 14%, transparent); color: var(--sobre-oscuro); cursor: pointer; }
+.visor button:hover { background: color-mix(in srgb, var(--sobre-oscuro) 26%, transparent); }
+.visor button:focus-visible { outline: 3px solid var(--sobre-oscuro); outline-offset: 2px; }
+.visor button[hidden] { display: none; }
 
 /* ---------- Crear QR: asistente de pasos, secciones plegables y teléfono ---------- */
 .editor-principal { display: grid; gap: 16px; min-width: 0; }

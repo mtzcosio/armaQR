@@ -98,6 +98,44 @@ function qr_pagina_item_enlace(string $i, array $e): string
         . '</div>' . qr_pagina_boton_quitar('Quitar enlace') . '</div>';
 }
 
+function qr_pagina_item_cifra(string $i, array $x): string
+{
+    return '<div class="lista-item lista-item-chico" data-lista-item><div class="fila-campos">'
+        . qr_pagina_entrada('vcard', ['cifras', $i, 'valor'], 'Cifra', (string) ($x['valor'] ?? ''), ['max' => 12, 'placeholder' => '+15'])
+        . qr_pagina_entrada('vcard', ['cifras', $i, 'texto'], 'Qué significa', (string) ($x['texto'] ?? ''), ['max' => 40, 'placeholder' => 'Años de experiencia'])
+        . '</div>' . qr_pagina_boton_quitar('Quitar cifra') . '</div>';
+}
+
+function qr_pagina_item_servicio(string $i, array $x): string
+{
+    return '<div class="lista-item" data-lista-item><div class="fila-campos">'
+        . qr_pagina_entrada('vcard', ['servicios', $i, 'titulo'], 'Servicio', (string) ($x['titulo'] ?? ''), ['max' => 80, 'placeholder' => 'Venta de casas', 'completo' => true])
+        . qr_pagina_area('vcard', ['servicios', $i, 'descripcion'], 'Descripción', (string) ($x['descripcion'] ?? ''), ['max' => 300, 'placeholder' => 'Te acompaño desde la búsqueda hasta la firma.'])
+        . '</div>' . qr_pagina_boton_quitar('Quitar servicio') . '</div>';
+}
+
+/**
+ * Galería (pg[tipo][imagenes][]): las imágenes guardadas, cada una con «Quitar», y el campo para
+ * agregar más. Obligatoria solo si todavía no hay ninguna.
+ */
+function qr_pagina_campo_galeria(string $tipo, array $actuales, string $accept, string $ayuda, bool $obligatoria): string
+{
+    $actuales = array_filter($actuales, 'is_string');
+    $html = '';
+    if ($actuales) {
+        $html .= '<div class="campo campo-completo"><span class="etiqueta">Imágenes actuales</span><div class="galeria-editar">';
+        foreach ($actuales as $ruta) {
+            $html .= '<label><img src="' . e(url($ruta)) . '" alt=""><span class="check texto-chico"><input type="checkbox" name="' . qr_pagina_nombre($tipo, ['quitar_imagenes']) . '[]" value="' . e($ruta) . '"> Quitar</span></label>';
+        }
+        $html .= '</div></div>';
+    }
+    $id = qr_pagina_id($tipo, ['imagenes']);
+    $requerida = $obligatoria && !$actuales;
+    return $html . '<div class="campo campo-completo">' . qr_pagina_etiqueta($id, $actuales ? 'Agregar imágenes' : 'Imágenes', $requerida)
+        . '<input class="entrada" id="' . $id . '" name="' . qr_pagina_nombre($tipo, ['imagenes']) . '[]" type="file" multiple accept="' . e($accept) . '"' . ($requerida ? ' required' : '') . '>'
+        . '<small>Hasta ' . QR_PAGINA_MAX_IMAGENES . ' imágenes en total. ' . e($ayuda) . '</small></div>';
+}
+
 function qr_pagina_item_platillo(string $i, string $j, array $p): string
 {
     $ruta = fn(string $campo) => ['secciones', $i, 'platillos', $j, $campo];
@@ -239,8 +277,9 @@ function qr_pagina_formularios(array $valores, array $guardados): void
                 break;
 
             case 'vcard':
-                echo $grupo('Datos personales', 'Foto, nombre y puesto', 'contacto',
-                    $imagen('Foto', $ayudaImg . ' Se incluye en el contacto si es JPG o PNG de hasta 1 MB.')
+                echo $grupo('Datos personales', 'Fotos, nombre y puesto', 'contacto',
+                    qr_pagina_archivo($tipo, 'portada', 'Foto de fondo', $img, $ayudaImg . ' Va detrás de tu foto, en la parte de arriba. Mejor horizontal.', $actual('portada'), false)
+                    . $imagen('Foto o logo', $ayudaImg . ' Se ve en círculo y se incluye en el contacto si es JPG o PNG de hasta 1 MB.')
                     . qr_pagina_entrada($tipo, ['nombre'], 'Nombre', $val('nombre'), ['max' => 120, 'requerido' => true, 'completo' => true])
                     . qr_pagina_entrada($tipo, ['cargo'], 'Cargo', $val('cargo'), ['max' => 120, 'placeholder' => 'Directora comercial'])
                     . qr_pagina_entrada($tipo, ['empresa'], 'Empresa', $val('empresa'), ['max' => 120]));
@@ -254,6 +293,26 @@ function qr_pagina_formularios(array $valores, array $guardados): void
                     qr_pagina_entrada($tipo, ['whatsapp'], 'Número de WhatsApp', $val('whatsapp'), ['max' => 30, 'tipo' => 'tel', 'placeholder' => '55 1234 5678', 'ayuda' => 'A 10 dígitos o con lada internacional.'])
                     . qr_pagina_entrada($tipo, ['whatsapp_mensaje'], 'Mensaje inicial', $val('whatsapp_mensaje'), ['max' => 500, 'placeholder' => 'Hola, vi tu tarjeta y quiero más información', 'ayuda' => 'Aparece ya escrito al abrir el chat.']), false);
                 echo $grupo('Redes sociales', 'Enlaces a tus perfiles', 'compartir', qr_pagina_campos_redes($tipo, is_array($v['redes'] ?? null) ? $v['redes'] : []), false);
+                $cifras = '';
+                foreach (is_array($v['cifras'] ?? null) && $v['cifras'] ? $v['cifras'] : ['0' => []] as $i => $x) {
+                    $cifras .= qr_pagina_item_cifra((string) $i, is_array($x) ? $x : []);
+                }
+                echo $grupo('Cifras destacadas', 'Hasta ' . QR_PAGINA_MAX_CIFRAS . ' datos como «+15 años de experiencia»', 'grafica',
+                    qr_pagina_lista('', $cifras, qr_pagina_item_cifra('__i__', []), '__i__', QR_PAGINA_MAX_CIFRAS, 'Agregar cifra'), false);
+                $servicios = '';
+                foreach (is_array($v['servicios'] ?? null) && $v['servicios'] ? $v['servicios'] : ['0' => []] as $i => $x) {
+                    $servicios .= qr_pagina_item_servicio((string) $i, is_array($x) ? $x : []);
+                }
+                echo $grupo('Servicios', 'Lo que ofreces, con una descripción breve', 'check',
+                    qr_pagina_lista('', $servicios, qr_pagina_item_servicio('__i__', []), '__i__', QR_PAGINA_MAX_SERVICIOS, 'Agregar servicio'), false);
+                echo $grupo('Galería', 'Fotos de tus trabajos; se ven en grande al tocarlas', 'imagen',
+                    qr_pagina_campo_galeria($tipo, (array) ($g['imagenes'] ?? []), $img, $ayudaImg, false), false);
+                // Casilla con un oculto en 0 antes: así se distingue «desmarcada» de «no venía».
+                $mostrarQr = array_key_exists('mostrar_qr', $v) ? !empty($v['mostrar_qr']) : true;
+                echo $grupo('Compartir', 'Tu código QR dentro de la tarjeta', 'qr',
+                    '<input type="hidden" name="pg[vcard][mostrar_qr]" value="0">'
+                    . '<label class="check campo-completo"><input type="checkbox" name="pg[vcard][mostrar_qr]" value="1"' . ($mostrarQr ? ' checked' : '') . '> Mostrar el QR de mi tarjeta al final de la página</label>'
+                    . '<small class="campo-completo texto-gris">Así alguien que ya la tiene abierta se la puede pasar a otra persona: la otra escanea la pantalla.</small>', false);
                 break;
 
             case 'menu':
@@ -343,19 +402,7 @@ function qr_pagina_formularios(array $valores, array $guardados): void
                 break;
 
             case 'imagenes':
-                $actuales = array_filter((array) ($g['imagenes'] ?? []), 'is_string');
-                $galeria = '';
-                if ($actuales) {
-                    $galeria .= '<div class="campo campo-completo"><span class="etiqueta">Imágenes actuales</span><div class="galeria-editar">';
-                    foreach ($actuales as $ruta) {
-                        $galeria .= '<label><img src="' . e(url($ruta)) . '" alt=""><span class="check texto-chico"><input type="checkbox" name="pg[imagenes][quitar_imagenes][]" value="' . e($ruta) . '"> Quitar</span></label>';
-                    }
-                    $galeria .= '</div></div>';
-                }
-                $galeria .= '<div class="campo campo-completo">' . qr_pagina_etiqueta('pg-imagenes-imagenes', $actuales ? 'Agregar imágenes' : 'Imágenes', !$actuales)
-                    . '<input class="entrada" id="pg-imagenes-imagenes" name="pg[imagenes][imagenes][]" type="file" multiple accept="' . $img . '"' . ($actuales ? '' : ' required') . '>'
-                    . '<small>Hasta ' . QR_PAGINA_MAX_IMAGENES . ' imágenes en total. ' . e($ayudaImg) . '</small></div>';
-                echo $grupo('Imágenes', 'Las fotos de tu galería', 'imagen', $galeria);
+                echo $grupo('Imágenes', 'Las fotos de tu galería', 'imagen', qr_pagina_campo_galeria($tipo, (array) ($g['imagenes'] ?? []), $img, $ayudaImg, true));
                 echo $grupo('Información de la galería', 'Título y descripción', 'texto', $titulo('Título', false, 'Nuestros trabajos') . $descripcion());
                 break;
 

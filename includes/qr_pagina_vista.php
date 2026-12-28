@@ -131,6 +131,73 @@ function qr_pagina_colores(array $qr, array $c): array
     return [qr_diseno(json_decode((string) ($qr['diseno'] ?? ''), true) ?: [])['color'], QR_PAGINA_PALETAS[0][1]];
 }
 
+/** Galería en cuadrícula; al tocar una foto, el JS la abre en grande ([data-visor]) con anterior y siguiente. */
+function qr_pagina_galeria_html(array $imagenes): string
+{
+    $total = count($imagenes);
+    $html = '<div class="micrositio-galeria" data-visor>';
+    foreach (array_values($imagenes) as $i => $img) {
+        $src = e(qr_pagina_url_archivo((string) $img));
+        $html .= '<a href="' . $src . '" target="_blank" rel="noopener"><img src="' . $src . '" alt="Imagen ' . ($i + 1) . ' de ' . $total . '" loading="lazy"></a>';
+    }
+    return $html . '</div>';
+}
+
+/** Ícono de cada red de QR_PAGINA_REDES. */
+const QR_PAGINA_REDES_ICONO = ['facebook' => 'facebook', 'instagram' => 'instagram', 'tiktok' => 'tiktok', 'x' => 'red-x', 'youtube' => 'youtube', 'linkedin' => 'linkedin'];
+
+/**
+ * Encabezado de la vCard: foto de fondo (o el color de la página), foto o logo en círculo
+ * encima, nombre y puesto, redes en íconos y una fila de acciones (guardar, WhatsApp, llamar,
+ * correo, ubicación y compartir). Solo aparecen las acciones con dato capturado.
+ */
+function qr_pagina_vcard_cabeza(array $c, string $titulo, string $base, Closure $enlace, string $modo): string
+{
+    $html = '<header class="vcard-cabeza"><div class="vcard-fondo">';
+    if (!empty($c['portada'])) {
+        $html .= '<img src="' . e(qr_pagina_url_archivo($c['portada'])) . '" alt="">';
+    }
+    $html .= '</div>';
+    $html .= !empty($c['imagen'])
+        ? '<img class="vcard-foto" src="' . e(qr_pagina_url_archivo($c['imagen'])) . '" alt="">'
+        : '<span class="vcard-foto vcard-iniciales" aria-hidden="true">' . e(iniciales($titulo)) . '</span>';
+    $html .= '<h1>' . e($titulo) . '</h1>';
+    $sub = implode(' · ', array_filter([(string) ($c['cargo'] ?? ''), (string) ($c['empresa'] ?? '')]));
+    if ($sub !== '') {
+        $html .= '<p class="vcard-sub">' . e($sub) . '</p>';
+    }
+
+    $redes = '';
+    foreach ((array) ($c['redes'] ?? []) as $red => $url) {
+        if (isset(QR_PAGINA_REDES[$red]) && is_string($url)) {
+            $redes .= $enlace($url, icono(QR_PAGINA_REDES_ICONO[$red], 20) . '<span class="oculto-visual">' . e(QR_PAGINA_REDES[$red]) . '</span>', 'vcard-red');
+        }
+    }
+    if ($redes !== '') {
+        $html .= '<nav class="vcard-redes" aria-label="Redes sociales">' . $redes . '</nav>';
+    }
+
+    $accion = fn(string $href, string $icono, string $texto, string $clase = 'vcard-accion') => $enlace($href, '<span class="vcard-accion-icono">' . icono($icono, 22) . '</span>' . e($texto), $clase);
+    $acciones = $accion($base . '?descargar=vcf', 'descargar', 'Guardar', 'vcard-accion principal');
+    if (($c['whatsapp'] ?? '') !== '') {
+        $acciones .= $accion(qr_pagina_whatsapp_url($c['whatsapp'], (string) ($c['whatsapp_mensaje'] ?? '')), 'whatsapp', 'WhatsApp');
+    }
+    if (($c['telefono'] ?? '') !== '') {
+        $acciones .= $accion('tel:' . preg_replace('/[^\d+]/', '', $c['telefono']), 'telefono', 'Llamar');
+    }
+    if (($c['email'] ?? '') !== '') {
+        $acciones .= $accion('mailto:' . $c['email'], 'correo', 'Correo');
+    }
+    if (($c['direccion'] ?? '') !== '') {
+        $acciones .= $accion(qr_pagina_mapa($c['direccion']), 'ubicacion', 'Ubicación');
+    }
+    // Compartir: el JS usa el menú de compartir del celular o, si no hay, copia el enlace.
+    $acciones .= '<button class="vcard-accion" type="button"' . ($modo === 'telefono' ? ' aria-disabled="true"' : ' data-compartir data-compartir-titulo="' . e($titulo) . '"') . '>'
+        . '<span class="vcard-accion-icono">' . icono('compartir', 22) . '</span>Compartir</button>';
+
+    return $html . '<div class="vcard-acciones">' . $acciones . '</div></header>';
+}
+
 /**
  * Muestra la página completa. $modo:
  *  - 'publico': la ve quien escanea el QR.
@@ -171,6 +238,9 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
             : qr_pagina_vacio('Escribe el destino para verlo aquí.', 'externo') ?>
       </div>
     <?php else: ?>
+    <?php if ($tipo === 'vcard'): ?>
+      <?= qr_pagina_vcard_cabeza($c, $titulo, $base, $enlace, $modo) ?>
+    <?php else: ?>
     <?php if (!empty($c['imagen']) && $portada): ?>
       <img class="micrositio-portada" src="<?= e(qr_pagina_url_archivo($c['imagen'])) ?>" alt="">
     <?php endif; ?>
@@ -180,11 +250,9 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
       <?php endif; ?>
       <?php if ($tipo === 'cupon' && ($c['descuento'] ?? '') !== ''): ?><p class="micrositio-descuento"><?= e($c['descuento']) ?></p><?php endif; ?>
       <h1><?= e($titulo) ?></h1>
-      <?php if ($tipo === 'vcard' && ($c['cargo'] !== '' || $c['empresa'] !== '')): ?>
-        <p class="micrositio-sub"><?= e(implode(' · ', array_filter([$c['cargo'], $c['empresa']]))) ?></p>
-      <?php endif; ?>
       <?php if ($tipo === 'evento' && $c['inicio'] !== ''): ?><p class="micrositio-sub"><?= e(qr_pagina_fecha_larga($c['inicio'])) ?></p><?php endif; ?>
     </header>
+    <?php endif; ?>
 
     <div class="micrositio-cuerpo">
     <?php if (($c['descripcion'] ?? '') !== ''): ?><p class="micrositio-texto micrositio-centro"><?= qr_pagina_parrafo($c['descripcion']) ?></p><?php endif; ?>
@@ -202,9 +270,32 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
           if (!$c['enlaces']) echo qr_pagina_vacio('Agrega tus enlaces para verlos aquí.', 'enlace');
           break;
 
-        case 'vcard': ?>
-          <?= $enlace($base . '?descargar=vcf', icono('descargar', 18) . ' Guardar contacto') ?>
-          <?php if (($c['whatsapp'] ?? '') !== '') echo $enlace(qr_pagina_whatsapp_url($c['whatsapp'], (string) ($c['whatsapp_mensaje'] ?? '')), icono('mensaje', 18) . ' Enviar WhatsApp', 'micrositio-boton secundario'); ?>
+        case 'vcard':
+          $cifras = (array) ($c['cifras'] ?? []);
+          $servicios = (array) ($c['servicios'] ?? []);
+          $galeria = (array) ($c['imagenes'] ?? []); ?>
+          <?php if ($cifras): ?>
+            <ul class="vcard-cifras">
+              <?php foreach ($cifras as $x): ?><li><strong><?= e($x['valor']) ?></strong><span><?= e($x['texto']) ?></span></li><?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+          <?php if ($servicios): ?>
+            <section class="micrositio-seccion">
+              <h2>Servicios</h2>
+              <ul class="vcard-servicios">
+                <?php foreach ($servicios as $x): ?>
+                  <li><span class="vcard-servicio-icono"><?= icono('check', 18) ?></span><div><strong><?= e($x['titulo']) ?></strong><?php if ($x['descripcion'] !== ''): ?><p><?= qr_pagina_parrafo($x['descripcion']) ?></p><?php endif; ?></div></li>
+                <?php endforeach; ?>
+              </ul>
+            </section>
+          <?php endif; ?>
+          <?php if ($galeria): ?>
+            <section class="micrositio-seccion">
+              <h2>Galería</h2>
+              <?= qr_pagina_galeria_html($galeria) ?>
+            </section>
+          <?php endif; ?>
+          <?php if ($cifras || $servicios || $galeria): ?><h2 class="vcard-titulo-contacto">Contacto</h2><?php endif; ?>
           <ul class="micrositio-datos">
             <?php if ($c['telefono'] !== ''): ?><li><span>Teléfono</span><a href="tel:<?= e(preg_replace('/[^\d+]/', '', $c['telefono'])) ?>"><?= e($c['telefono']) ?></a></li><?php endif; ?>
             <?php if ($c['email'] !== ''): ?><li><span>Correo</span><a href="mailto:<?= e($c['email']) ?>"><?= e($c['email']) ?></a></li><?php endif; ?>
@@ -212,10 +303,13 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
             <?php if ($c['direccion'] !== ''): ?><li><span>Dirección</span><a href="<?= e(qr_pagina_mapa($c['direccion'])) ?>" rel="noopener"><?= e($c['direccion']) ?></a></li><?php endif; ?>
             <?php if ($c['nota'] !== ''): ?><li><span>Nota</span><p><?= qr_pagina_parrafo($c['nota']) ?></p></li><?php endif; ?>
           </ul>
-          <?php if (!empty($c['redes'])): ?>
-            <div class="micrositio-redes">
-              <?php foreach ($c['redes'] as $red => $url) echo $enlace($url, e(QR_PAGINA_REDES[$red] ?? $red), 'micrositio-boton secundario'); ?>
-            </div>
+          <?php if (!empty($c['mostrar_qr'])):
+            $urlTarjeta = ($qr['codigo_corto'] ?? '') !== '' ? url_absoluta('r/' . $qr['codigo_corto']) : url_absoluta(); ?>
+            <section class="vcard-compartir">
+              <h2>Comparte mi tarjeta</h2>
+              <div class="vcard-qr" data-qr="<?= e($urlTarjeta) ?>" data-qr-tam="180" data-qr-color="<?= e(qr_diseno(json_decode((string) ($qr['diseno'] ?? ''), true) ?: [])['color']) ?>" role="img" aria-label="Código QR de esta tarjeta"></div>
+              <p class="micrositio-letra-chica">Muéstralo en tu pantalla: quien lo escanee con su celular abre esta tarjeta.</p>
+            </section>
           <?php endif; ?>
         <?php break;
 
@@ -332,13 +426,9 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
         <?php break;
 
         case 'imagenes':
-          if (!$c['imagenes']) { echo qr_pagina_vacio('Sube tus imágenes para ver la galería.', 'imagen'); break; } ?>
-          <div class="micrositio-galeria">
-            <?php foreach ($c['imagenes'] as $i => $img): $src = qr_pagina_url_archivo($img); ?>
-              <a href="<?= e($src) ?>" target="_blank" rel="noopener"><img src="<?= e($src) ?>" alt="Imagen <?= $i + 1 ?> de <?= count($c['imagenes']) ?>" loading="lazy"></a>
-            <?php endforeach; ?>
-          </div>
-        <?php break;
+          if (!$c['imagenes']) { echo qr_pagina_vacio('Sube tus imágenes para ver la galería.', 'imagen'); break; }
+          echo qr_pagina_galeria_html($c['imagenes']);
+          break;
 
         case 'redes':
           foreach ($c['redes'] as $red => $url) echo $enlace($url, e(QR_PAGINA_REDES[$red] ?? $red));
@@ -376,5 +466,5 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
   <?php endif; ?>
 </main>
 <?php
-    pagina_fin();
+    pagina_fin('publico', $tipo === 'vcard' && !empty($c['mostrar_qr']) ? [CDN_QR] : []);
 }

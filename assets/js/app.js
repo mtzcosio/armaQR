@@ -740,6 +740,58 @@
     }
   }));
 
+  /* ---------- Visor de fotos de las galerías ([data-visor]) ---------- */
+  // Al tocar una foto se abre en grande; flechas, teclado (← →) y deslizar para cambiar.
+  $$('[data-visor]').forEach(galeria => {
+    const enlaces = $$('a', galeria);
+    if (!enlaces.length) return;
+    const svg = d => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+    const visor = document.createElement('dialog');
+    visor.className = 'visor';
+    visor.setAttribute('aria-label', 'Foto en grande');
+    visor.innerHTML = '<div class="visor-barra"><span data-visor-cuenta></span><button type="button" data-visor-cerrar aria-label="Cerrar">' + svg('<path d="M6 6l12 12M18 6 6 18"/>') + '</button></div>'
+      + '<div class="visor-foto"><img alt=""></div>'
+      + '<div class="visor-pie"><button type="button" data-visor-paso="-1" aria-label="Foto anterior">' + svg('<path d="M15 6l-6 6 6 6"/>') + '</button>'
+      + '<button type="button" data-visor-paso="1" aria-label="Foto siguiente">' + svg('<path d="M9 6l6 6-6 6"/>') + '</button></div>';
+    document.body.appendChild(visor);
+    const img = $('img', visor);
+    let actual = 0;
+    const mostrar = i => {
+      actual = (i + enlaces.length) % enlaces.length;
+      img.src = enlaces[actual].href;
+      img.alt = $('img', enlaces[actual])?.alt || '';
+      $('[data-visor-cuenta]', visor).textContent = (actual + 1) + ' de ' + enlaces.length;
+    };
+    $$('[data-visor-paso]', visor).forEach(b => { b.hidden = enlaces.length < 2; b.addEventListener('click', () => mostrar(actual + parseInt(b.dataset.visorPaso, 10))); });
+    $('[data-visor-cerrar]', visor).addEventListener('click', () => visor.close());
+    visor.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowLeft') mostrar(actual - 1);
+      if (ev.key === 'ArrowRight') mostrar(actual + 1);
+    });
+    let inicioX = null;
+    visor.addEventListener('pointerdown', ev => { inicioX = ev.clientX; });
+    visor.addEventListener('pointerup', ev => {
+      if (inicioX !== null && Math.abs(ev.clientX - inicioX) > 50 && enlaces.length > 1) mostrar(actual + (ev.clientX < inicioX ? 1 : -1));
+      inicioX = null;
+    });
+    enlaces.forEach((a, i) => a.addEventListener('click', ev => { ev.preventDefault(); mostrar(i); visor.showModal(); }));
+  });
+
+  /* ---------- Compartir (vCard): menú del celular o, si no hay, copiar el enlace ---------- */
+  $$('[data-compartir]').forEach(b => b.addEventListener('click', async () => {
+    const url = location.origin + location.pathname;
+    if (navigator.share) {
+      try { await navigator.share({ title: b.dataset.compartirTitulo || document.title, url }); } catch (e) { /* lo cerró */ }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      notificar('Copiaste el enlace de la tarjeta');
+    } catch (e) {
+      notificar('No se pudo copiar el enlace');
+    }
+  }));
+
   /* ---------- Acciones con confirmación ---------- */
   // Si el botón envía un formulario real, al confirmar se envía; si no, la acción es simulada.
   const dialogo = document.getElementById('dialogo-confirmar');

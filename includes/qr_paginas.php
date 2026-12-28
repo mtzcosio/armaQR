@@ -19,7 +19,7 @@ require_once __DIR__ . '/qr.php';
 require_once __DIR__ . '/archivos.php';
 
 const QR_PAGINA_CARPETA = 'paginas';
-const QR_PAGINA_CAMPOS_ARCHIVO = ['imagen', 'archivo', 'audio', 'imagenes'];
+const QR_PAGINA_CAMPOS_ARCHIVO = ['imagen', 'portada', 'archivo', 'audio', 'imagenes'];
 const QR_PAGINA_MAX_PDF = 10485760;     // 10 MB
 const QR_PAGINA_MAX_AUDIO = 15728640;   // 15 MB
 const QR_PAGINA_MAX_IMAGEN = 3145728;   // 3 MB
@@ -29,6 +29,8 @@ const QR_PAGINA_MAX_SECCIONES = 20;
 const QR_PAGINA_MAX_PLATILLOS = 150;
 const QR_PAGINA_MAX_DIAS = 10;
 const QR_PAGINA_MAX_ACTIVIDADES = 100;
+const QR_PAGINA_MAX_SERVICIOS = 12;
+const QR_PAGINA_MAX_CIFRAS = 4;
 
 /** Redes que se pueden enlazar en Redes sociales y Empresa: clave => nombre. */
 const QR_PAGINA_REDES = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'x' => 'X (Twitter)', 'youtube' => 'YouTube', 'linkedin' => 'LinkedIn'];
@@ -236,6 +238,68 @@ function qr_pagina_redes(array $v): array
     return $redes;
 }
 
+/**
+ * Galería (campo pg[tipo][imagenes][]): conserva las guardadas que no se marcaron para quitar
+ * (quitar_imagenes[]) y agrega las nuevas, hasta QR_PAGINA_MAX_IMAGENES. La usan Imágenes y vCard.
+ */
+function qr_pagina_galeria(array $v, array $subidos, array $anterior, array &$nuevos, bool $obligatoria): array
+{
+    $quitar = array_filter((array) ($v['quitar_imagenes'] ?? []), 'is_string');
+    $conservar = array_values(array_filter((array) ($anterior['imagenes'] ?? []), fn($r) => is_string($r) && !in_array($r, $quitar, true)));
+    $nuevas = array_values(array_filter(is_array($subidos['imagenes'] ?? null) ? $subidos['imagenes'] : [], fn($f) => is_array($f) && qr_pagina_hay_archivo($f)));
+    if (count($conservar) + count($nuevas) > QR_PAGINA_MAX_IMAGENES) {
+        qr_pagina_falta('La galería admite hasta ' . QR_PAGINA_MAX_IMAGENES . ' imágenes.');
+        $nuevas = array_slice($nuevas, 0, max(0, QR_PAGINA_MAX_IMAGENES - count($conservar)));
+    }
+    if (qr_pagina_borrador()) {
+        $blobs = array_filter((array) ($v['vista_imagenes'] ?? []), 'qr_pagina_es_blob');
+        $conservar = array_slice(array_merge($conservar, array_values($blobs)), 0, QR_PAGINA_MAX_IMAGENES);
+    }
+    foreach ($nuevas as $i => $file) {
+        $ruta = imagen_guardar_subida($file, QR_PAGINA_CARPETA, 'La imagen ' . ($i + 1), QR_PAGINA_MAX_IMAGEN, 4096);
+        $nuevos[] = $ruta;
+        $conservar[] = $ruta;
+    }
+    if (!$conservar && $obligatoria) {
+        qr_pagina_falta('Sube al menos una imagen.');
+    }
+    return $conservar;
+}
+
+/** Cifras destacadas de la vCard ("+15" · "Años de experiencia"): hasta QR_PAGINA_MAX_CIFRAS. */
+function qr_pagina_cifras(array $v): array
+{
+    $cifras = [];
+    foreach (array_slice(is_array($v['cifras'] ?? null) ? $v['cifras'] : [], 0, QR_PAGINA_MAX_CIFRAS) as $x) {
+        if (!is_array($x)) continue;
+        $cifra = ['valor' => qr_pagina_texto($x, 'valor', 12), 'texto' => qr_pagina_texto($x, 'texto', 40)];
+        if ($cifra['valor'] === '' && $cifra['texto'] === '') continue;
+        if ($cifra['valor'] === '' || $cifra['texto'] === '') {
+            qr_pagina_falta('Cada cifra destacada necesita el número y lo que significa (por ejemplo, «+15» y «Años de experiencia»).');
+            continue;
+        }
+        $cifras[] = $cifra;
+    }
+    return $cifras;
+}
+
+/** Servicios de la vCard (título y descripción breve): hasta QR_PAGINA_MAX_SERVICIOS. */
+function qr_pagina_servicios(array $v): array
+{
+    $servicios = [];
+    foreach (array_slice(is_array($v['servicios'] ?? null) ? $v['servicios'] : [], 0, QR_PAGINA_MAX_SERVICIOS) as $x) {
+        if (!is_array($x)) continue;
+        $servicio = ['titulo' => qr_pagina_texto($x, 'titulo', 80), 'descripcion' => qr_pagina_texto($x, 'descripcion', 300)];
+        if ($servicio['titulo'] === '' && $servicio['descripcion'] === '') continue;
+        if ($servicio['titulo'] === '') {
+            qr_pagina_falta('Escribe el nombre de cada servicio.');
+            continue;
+        }
+        $servicios[] = $servicio;
+    }
+    return $servicios;
+}
+
 /* ---------------------------------------------------------------------
  * Archivos
  * ------------------------------------------------------------------- */
@@ -438,6 +502,11 @@ function qr_pagina_campos(string $tipo, array $v, array $subidos, array $anterio
                 $c['whatsapp_mensaje'] = '';
             }
             $c['imagen'] = $archivo('imagen', 'la foto', 'imagen', false);
+            $c['portada'] = $archivo('portada', 'la foto de fondo', 'imagen', false);
+            $c['cifras'] = qr_pagina_cifras($v);
+            $c['servicios'] = qr_pagina_servicios($v);
+            $c['imagenes'] = qr_pagina_galeria($v, $subidos, $anterior, $nuevos, false);
+            $c['mostrar_qr'] = !empty($v['mostrar_qr']);
             return $c;
 
         case 'menu':
@@ -575,25 +644,7 @@ function qr_pagina_campos(string $tipo, array $v, array $subidos, array $anterio
 
         case 'imagenes':
             $c = ['titulo' => $t('titulo', 120), 'descripcion' => $t('descripcion', 1000)];
-            $quitar = array_filter((array) ($v['quitar_imagenes'] ?? []), 'is_string');
-            $conservar = array_values(array_filter((array) ($anterior['imagenes'] ?? []), fn($r) => is_string($r) && !in_array($r, $quitar, true)));
-            $nuevas = array_values(array_filter(is_array($subidos['imagenes'] ?? null) ? $subidos['imagenes'] : [], fn($f) => is_array($f) && qr_pagina_hay_archivo($f)));
-            if (count($conservar) + count($nuevas) > QR_PAGINA_MAX_IMAGENES) {
-                qr_pagina_falta('La galería admite hasta ' . QR_PAGINA_MAX_IMAGENES . ' imágenes.');
-            }
-            if (qr_pagina_borrador()) {
-                $blobs = array_filter((array) ($v['vista_imagenes'] ?? []), 'qr_pagina_es_blob');
-                $conservar = array_slice(array_merge($conservar, array_values($blobs)), 0, QR_PAGINA_MAX_IMAGENES);
-            }
-            foreach ($nuevas as $i => $file) {
-                $ruta = imagen_guardar_subida($file, QR_PAGINA_CARPETA, 'La imagen ' . ($i + 1), QR_PAGINA_MAX_IMAGEN, 4096);
-                $nuevos[] = $ruta;
-                $conservar[] = $ruta;
-            }
-            if (!$conservar) {
-                qr_pagina_falta('Sube al menos una imagen.');
-            }
-            return $c + ['imagenes' => $conservar];
+            return $c + ['imagenes' => qr_pagina_galeria($v, $subidos, $anterior, $nuevos, true)];
 
         case 'facebook':
             $valor = ltrim($t('url', 2048), '@');

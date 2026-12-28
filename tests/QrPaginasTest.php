@@ -86,10 +86,40 @@ $prueba('vCard: perfiles en el .vcf', str_contains(qr_pagina_vcard($vcardWa), 'X
 ob_start();
 qr_pagina_mostrar(['tipo_contenido' => 'vcard', 'campos' => $vcardWa, 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
 $paginaVcard = ob_get_clean();
-$prueba('vCard: botón de WhatsApp y redes en la página', str_contains($paginaVcard, 'href="https://wa.me/525512345678?text=') && str_contains($paginaVcard, '>LinkedIn</a>') && str_contains($paginaVcard, '>X (Twitter)</a>'));
+$prueba('vCard: botón de WhatsApp y redes en íconos', str_contains($paginaVcard, 'href="https://wa.me/525512345678?text=') && str_contains($paginaVcard, '>LinkedIn</span></a>') && str_contains($paginaVcard, '>X (Twitter)</span></a>') && substr_count($paginaVcard, 'class="vcard-red"') === 2);
+$prueba('vCard: acciones en íconos', str_contains($paginaVcard, 'class="vcard-accion principal" href="' . url('r/abc234') . '?descargar=vcf"') && str_contains($paginaVcard, 'data-compartir') && !str_contains($paginaVcard, '>Llamar<'));
+$prueba('vCard: sin foto, iniciales y fondo de color', str_contains($paginaVcard, 'vcard-iniciales') && str_contains($paginaVcard, '<div class="vcard-fondo"></div>'));
+$portadaPrevia = 'assets/uploads/paginas/' . str_repeat('a', 32) . '.jpg';
+$vcardFondo = $pagina('vcard', ['nombre' => 'Ana', 'telefono' => '55 1234 5678'], ['portada' => $portadaPrevia])['campos'];
+$prueba('vCard: conserva la foto de fondo al editar', $vcardFondo['portada'] === $portadaPrevia && in_array($portadaPrevia, qr_pagina_rutas($vcardFondo), true));
+$prueba('vCard: quitar la foto de fondo', $pagina('vcard', ['nombre' => 'Ana', 'quitar_portada' => '1'], ['portada' => $portadaPrevia])['campos']['portada'] === null);
+ob_start();
+qr_pagina_mostrar(['tipo_contenido' => 'vcard', 'campos' => $vcardFondo, 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
+$paginaFondo = ob_get_clean();
+$prueba('vCard: foto de fondo y botón Llamar', str_contains($paginaFondo, '<div class="vcard-fondo"><img src="' . url($portadaPrevia) . '"') && str_contains($paginaFondo, 'href="tel:5512345678"'));
 ob_start();
 qr_pagina_mostrar(['tipo_contenido' => 'vcard', 'campos' => ['nombre' => 'Ana', 'cargo' => '', 'empresa' => '', 'telefono' => '', 'email' => '', 'web' => '', 'direccion' => '', 'nota' => '', 'imagen' => null], 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
 $prueba('vCard: las guardadas antes siguen funcionando', !str_contains(ob_get_clean(), 'wa.me'));
+// vCard: cifras, servicios, galería y QR para compartir
+$vcardMas = $pagina('vcard', ['nombre' => 'Ana', 'mostrar_qr' => '1',
+    'cifras' => [['valor' => '+15', 'texto' => 'Años'], ['valor' => '', 'texto' => ''], ['valor' => '+120', 'texto' => 'Proyectos']],
+    'servicios' => [['titulo' => 'Avalúos', 'descripcion' => 'Valor real'], ['titulo' => '', 'descripcion' => ''], ['titulo' => 'Créditos', 'descripcion' => '']]],
+    ['imagenes' => ['assets/uploads/paginas/' . str_repeat('b', 32) . '.jpg', 'assets/uploads/paginas/' . str_repeat('c', 32) . '.png']])['campos'];
+$prueba('vCard: cifras sin las vacías', $vcardMas['cifras'] === [['valor' => '+15', 'texto' => 'Años'], ['valor' => '+120', 'texto' => 'Proyectos']], json_encode($vcardMas['cifras']));
+$prueba('vCard: servicios sin los vacíos', count($vcardMas['servicios']) === 2 && $vcardMas['servicios'][1] === ['titulo' => 'Créditos', 'descripcion' => '']);
+$prueba('vCard: cifra incompleta', $falla('vcard', ['nombre' => 'Ana', 'cifras' => [['valor' => '+15', 'texto' => '']]]) !== null);
+$prueba('vCard: servicio sin nombre', $falla('vcard', ['nombre' => 'Ana', 'servicios' => [['titulo' => '', 'descripcion' => 'Algo']]]) !== null);
+$prueba('vCard: máximo de cifras', count($pagina('vcard', ['nombre' => 'Ana', 'cifras' => array_fill(0, 9, ['valor' => '1', 'texto' => 'x'])])['campos']['cifras']) === QR_PAGINA_MAX_CIFRAS);
+$prueba('vCard: galería conservada y opcional', count($vcardMas['imagenes']) === 2 && $v0['imagenes'] === [] && count(qr_pagina_rutas($vcardMas)) === 2);
+$prueba('vCard: quitar una foto de la galería', count($pagina('vcard', ['nombre' => 'Ana', 'quitar_imagenes' => [$vcardMas['imagenes'][0]]], $vcardMas)['campos']['imagenes']) === 1);
+$prueba('vCard: QR para compartir', $vcardMas['mostrar_qr'] === true && $v0['mostrar_qr'] === false);
+ob_start();
+qr_pagina_mostrar(['tipo_contenido' => 'vcard', 'campos' => $vcardMas, 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
+$paginaMas = ob_get_clean();
+$prueba('vCard: secciones nuevas en la página', str_contains($paginaMas, 'class="vcard-cifras"') && str_contains($paginaMas, '<strong>+120</strong>')
+    && str_contains($paginaMas, '<h2>Servicios</h2>') && str_contains($paginaMas, 'class="micrositio-galeria" data-visor')
+    && str_contains($paginaMas, 'data-qr="' . url_absoluta('r/abc234') . '"') && str_contains($paginaMas, CDN_QR));
+$prueba('vCard: sin secciones nuevas no hay QR ni encabezado Contacto', !str_contains($paginaVcard, 'data-qr=') && !str_contains($paginaVcard, 'vcard-titulo-contacto') && !str_contains($paginaVcard, CDN_QR));
 $prueba('E-mail: obligatorio', $falla('email', ['email' => '']) !== null);
 
 // --- Archivos obligatorios y conservados al editar ---
