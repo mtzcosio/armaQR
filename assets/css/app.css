@@ -732,6 +732,10 @@ fieldset.sin-borde:disabled { opacity: .6; }
    blanco o tinta según el contraste con el acento. */
 .area-pagina-qr { background: var(--papel); }
 .micrositio { --acento: var(--tinta); --sobre-acento-pagina: var(--blanco); --fondo-pagina: var(--papel); background: var(--fondo-pagina); min-height: 100vh; display: grid; align-content: start; justify-items: center; gap: 16px; padding: 24px 16px 40px; }
+/* --acento-texto: el acento usado como color de iconos y cifras; en el tema oscuro se aclara
+   con el texto para que se lea sobre la tarjeta oscura. --acento-suave: fondo de los círculos. */
+.micrositio { --acento-texto: var(--acento); --acento-suave: color-mix(in srgb, var(--acento) 12%, var(--blanco)); }
+:root[data-tema="oscuro"] .micrositio { --acento-texto: color-mix(in srgb, var(--acento) 40%, var(--tinta)); --acento-suave: color-mix(in srgb, var(--acento) 30%, var(--blanco)); }
 .micrositio-aviso { width: min(560px, 100%); display: flex; gap: 8px; align-items: center; margin: 0; padding: 10px 14px; border-radius: var(--r); background: var(--ambar-claro); color: var(--ambar); font-size: 14px; }
 .micrositio-tarjeta { width: min(560px, 100%); background: var(--blanco); border-radius: var(--r-grande); box-shadow: var(--sombra); overflow: hidden; }
 .micrositio-cabeza { display: grid; justify-items: center; gap: 8px; padding: 30px 22px 26px; text-align: center; background: var(--acento); color: var(--sobre-acento-pagina); }
@@ -771,7 +775,7 @@ fieldset.sin-borde:disabled { opacity: .6; }
 .micrositio-hora small { font-weight: 500; font-size: 12.5px; color: var(--gris); }
 .micrositio-lugar { display: flex; align-items: center; gap: 4px; }
 .micrositio-itinerario li.ahora::before { background: var(--acento); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 25%, transparent); }
-.micrositio-itinerario li.ahora strong { color: var(--acento); }
+.micrositio-itinerario li.ahora strong { color: var(--acento-texto); }
 .micrositio-ahora { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--acento); color: var(--sobre-acento-pagina); font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
 .micrositio-codigo { display: grid; gap: 8px; justify-items: center; padding: 18px; border: 2px dashed var(--acento); border-radius: var(--r); text-align: center; }
 .micrositio-codigo span { font-size: 13px; color: var(--gris); }
@@ -798,30 +802,30 @@ fieldset.sin-borde:disabled { opacity: .6; }
 .vcard-fondo { justify-self: stretch; margin: 0 -20px; height: 170px; overflow: hidden; background: linear-gradient(135deg, var(--acento), color-mix(in srgb, var(--acento) 60%, #000)); }
 .vcard-fondo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .vcard-foto { position: relative; width: 116px; height: 116px; margin-top: -64px; border-radius: 50%; border: 4px solid var(--blanco); background: var(--blanco); object-fit: cover; box-shadow: var(--sombra); }
-.vcard-iniciales { display: grid; place-items: center; background: color-mix(in srgb, var(--acento) 14%, var(--blanco)); color: var(--acento); font-family: var(--fuente-titulo); font-size: 40px; font-weight: 800; }
+.vcard-iniciales { display: grid; place-items: center; background: var(--acento-suave); color: var(--acento-texto); font-family: var(--fuente-titulo); font-size: 40px; font-weight: 800; }
 .vcard-cabeza h1 { margin: 8px 0 0; font-family: var(--fuente-titulo); font-size: clamp(24px, 6vw, 30px); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .vcard-sub { margin: 0; color: var(--gris); font-weight: 600; }
 .vcard-redes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
-.vcard-red { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--acento) 12%, var(--blanco)); color: var(--acento); transition: transform .15s; }
+.vcard-red { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--acento-suave); color: var(--acento-texto); transition: transform .15s; }
 .vcard-acciones { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 6px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--linea); }
 .vcard-accion { display: grid; justify-items: center; gap: 6px; width: 70px; padding: 0; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer; }
-.vcard-accion-icono { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: color-mix(in srgb, var(--acento) 12%, var(--blanco)); color: var(--acento); transition: transform .15s; }
+.vcard-accion-icono { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--acento-suave); color: var(--acento-texto); transition: transform .15s; }
 .vcard-accion.principal .vcard-accion-icono { background: var(--acento); color: var(--sobre-acento-pagina); }
 .vcard-red:hover, .vcard-accion:hover .vcard-accion-icono { transform: translateY(-2px); }
-.vcard-red:focus-visible, .vcard-accion:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 12px; }
+.vcard-red:focus-visible, .vcard-accion:focus-visible { outline: 3px solid var(--acento-texto); outline-offset: 3px; border-radius: 12px; }
 @media (prefers-reduced-motion: reduce) { .vcard-red, .vcard-accion-icono { transition: none; } }
 .vcard-cifras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
-.vcard-cifras li { display: grid; gap: 2px; padding: 14px 8px; border-radius: var(--r); background: color-mix(in srgb, var(--acento) 10%, var(--blanco)); text-align: center; }
-.vcard-cifras strong { font-family: var(--fuente-titulo); font-size: 26px; line-height: 1.1; color: var(--acento); overflow-wrap: anywhere; }
+.vcard-cifras li { display: grid; gap: 2px; padding: 14px 8px; border-radius: var(--r); background: var(--acento-suave); text-align: center; }
+.vcard-cifras strong { font-family: var(--fuente-titulo); font-size: 26px; line-height: 1.1; color: var(--acento-texto); overflow-wrap: anywhere; }
 .vcard-cifras span { font-size: 13px; color: var(--gris); }
 .vcard-servicios { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .vcard-servicios li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--linea); border-radius: var(--r); }
 .vcard-servicios p { margin: 2px 0 0; font-size: 14px; color: var(--gris); overflow-wrap: anywhere; }
-.vcard-servicio-icono { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--acento) 12%, var(--blanco)); color: var(--acento); }
+.vcard-servicio-icono { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--acento-suave); color: var(--acento-texto); }
 .vcard-titulo-contacto { margin: 8px 0 -4px; padding-bottom: 6px; border-bottom: 2px solid var(--acento); font-family: var(--fuente-titulo); font-size: 20px; }
-.vcard-compartir { display: grid; justify-items: center; gap: 8px; margin-top: 6px; padding: 18px; border-radius: var(--r); background: color-mix(in srgb, var(--acento) 8%, var(--blanco)); text-align: center; }
+.vcard-compartir { display: grid; justify-items: center; gap: 8px; margin-top: 6px; padding: 18px; border-radius: var(--r); background: var(--acento-suave); text-align: center; }
 .vcard-compartir h2 { margin: 0; font-family: var(--fuente-titulo); font-size: 20px; }
-.vcard-qr { display: grid; place-items: center; width: 180px; min-height: 180px; padding: 8px; border-radius: var(--r-chico); background: var(--blanco); }
+.vcard-qr { display: grid; place-items: center; width: 180px; min-height: 180px; padding: 8px; border-radius: var(--r-chico); background: #fff; }
 .vcard-qr canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .micrositio-galeria a { display: block; cursor: zoom-in; }
 /* Visor de fotos de las galerías (lo arma app.js) */
