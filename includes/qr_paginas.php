@@ -32,6 +32,12 @@ const QR_PAGINA_MAX_ACTIVIDADES = 100;
 const QR_PAGINA_MAX_SERVICIOS = 12;
 const QR_PAGINA_MAX_CIFRAS = 4;
 
+/** Etiquetas que se pueden marcar en un platillo del menú: clave => nombre. */
+const QR_PAGINA_ETIQUETAS_PLATILLO = ['recomendado' => 'Recomendado', 'nuevo' => 'Nuevo', 'picante' => 'Picante', 'vegetariano' => 'Vegetariano', 'vegano' => 'Vegano', 'sin_gluten' => 'Sin gluten'];
+
+/** Días del horario del menú, en el orden en que se muestran (clave => nombre). La clave sigue date('N'): 1 = lunes. */
+const QR_PAGINA_DIAS_SEMANA = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
+
 /** Redes que se pueden enlazar en Redes sociales y Empresa: clave => nombre. */
 const QR_PAGINA_REDES = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'x' => 'X (Twitter)', 'youtube' => 'YouTube', 'linkedin' => 'LinkedIn'];
 
@@ -300,6 +306,37 @@ function qr_pagina_servicios(array $v): array
     return $servicios;
 }
 
+/**
+ * Horario del menú (pg[menu][horario][día][abre|cierra], día 1 = lunes … 7 = domingo):
+ * [día => ['abre' => 'HH:MM', 'cierra' => 'HH:MM']] solo con los días que abre. Si cierra antes de
+ * la hora en que abre, cierra al día siguiente (por ejemplo, de 18:00 a 02:00). Sin ningún día
+ * capturado devuelve [] y la página no muestra horario.
+ */
+function qr_pagina_horario(array $v): array
+{
+    $entrada = is_array($v['horario'] ?? null) ? $v['horario'] : [];
+    $horario = [];
+    foreach (QR_PAGINA_DIAS_SEMANA as $dia => $nombre) {
+        $d = is_array($entrada[$dia] ?? null) ? $entrada[$dia] : [];
+        $diaMin = mb_strtolower($nombre);
+        $abre = qr_pagina_hora(qr_pagina_texto($d, 'abre', 8), "la hora en que abres el {$diaMin}");
+        $cierra = qr_pagina_hora(qr_pagina_texto($d, 'cierra', 8), "la hora en que cierras el {$diaMin}");
+        if ($abre === '' && $cierra === '') {
+            continue;
+        }
+        if ($abre === '' || $cierra === '') {
+            qr_pagina_falta("Escribe a qué hora abres y a qué hora cierras el {$diaMin} (o deja las dos vacías si no abres).");
+            continue;
+        }
+        if ($abre === $cierra) {
+            qr_pagina_falta("La hora de cierre del {$diaMin} debe ser distinta a la de apertura.");
+            continue;
+        }
+        $horario[$dia] = ['abre' => $abre, 'cierra' => $cierra];
+    }
+    return $horario;
+}
+
 /* ---------------------------------------------------------------------
  * Archivos
  * ------------------------------------------------------------------- */
@@ -510,9 +547,17 @@ function qr_pagina_campos(string $tipo, array $v, array $subidos, array $anterio
             return $c;
 
         case 'menu':
-            $c = ['titulo' => $t('titulo', 120), 'descripcion' => $t('descripcion', 1000), 'secciones' => []];
+            $c = ['titulo' => $t('titulo', 120), 'descripcion' => $t('descripcion', 1000),
+                  'telefono' => qr_pagina_telefono($t('telefono', 30), 'el teléfono'),
+                  'whatsapp' => qr_pagina_whatsapp($t('whatsapp', 30), 'el número de WhatsApp'),
+                  'whatsapp_mensaje' => $t('whatsapp_mensaje', 500),
+                  'direccion' => $t('direccion', 250), 'redes' => qr_pagina_redes($v),
+                  'horario' => qr_pagina_horario($v), 'secciones' => []];
             if ($c['titulo'] === '') {
                 qr_pagina_falta('Escribe el nombre de tu restaurante o del menú.');
+            }
+            if ($c['whatsapp'] === '') {
+                $c['whatsapp_mensaje'] = '';
             }
             $platillos = 0;
             foreach (array_slice(is_array($v['secciones'] ?? null) ? $v['secciones'] : [], 0, QR_PAGINA_MAX_SECCIONES) as $s) {
@@ -525,6 +570,9 @@ function qr_pagina_campos(string $tipo, array $v, array $subidos, array $anterio
                     if ($platillo['nombre'] === '') {
                         qr_pagina_falta('Cada platillo del menú necesita un nombre.');
                     }
+                    $etiquetas = array_filter((array) ($p['etiquetas'] ?? []), 'is_string');
+                    $platillo['etiquetas'] = array_values(array_filter(array_keys(QR_PAGINA_ETIQUETAS_PLATILLO), fn($k) => in_array($k, $etiquetas, true)));
+                    $platillo['agotado'] = !empty($p['agotado']);
                     $seccion['platillos'][] = $platillo;
                     $platillos++;
                 }
@@ -541,6 +589,8 @@ function qr_pagina_campos(string $tipo, array $v, array $subidos, array $anterio
                 qr_pagina_falta('El menú admite hasta ' . QR_PAGINA_MAX_PLATILLOS . ' platillos.');
             }
             $c['imagen'] = $archivo('imagen', 'el logo', 'imagen', false);
+            $c['portada'] = $archivo('portada', 'la foto de fondo', 'imagen', false);
+            $c['imagenes'] = qr_pagina_galeria($v, $subidos, $anterior, $nuevos, false);
             return $c;
 
         case 'cupon':

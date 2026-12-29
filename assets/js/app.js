@@ -647,7 +647,7 @@
       const items = item.parentElement;
       if (items.children.length <= 1) {
         // Siempre queda uno: se vacía en lugar de quitarlo.
-        $$('input, textarea', item).forEach(c => { c.value = ''; });
+        $$('input, textarea', item).forEach(c => { if (c.type === 'checkbox') c.checked = false; else c.value = ''; });
       } else {
         item.remove();
       }
@@ -790,6 +790,40 @@
     } catch (e) {
       notificar('No se pudo copiar el enlace');
     }
+  }));
+
+  /* ---------- Índice de secciones del menú ([data-menu-indice]) ---------- */
+  // Al tocar una sección se desplaza a ella (también dentro del iframe de la vista previa) y, al
+  // desplazarse, se marca la sección visible y se trae a la vista su pestaña.
+  $$('[data-menu-indice]').forEach(indice => {
+    const enlaces = $$('a', indice);
+    const secciones = enlaces.map(a => document.getElementById(a.hash.slice(1)));
+    enlaces.forEach((a, i) => a.addEventListener('click', ev => {
+      ev.preventDefault();
+      const y = secciones[i].getBoundingClientRect().top + window.scrollY - indice.offsetHeight - 8;
+      window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }));
+    let marcada = -1;
+    const marcar = () => {
+      const limite = indice.getBoundingClientRect().bottom + 16;
+      let i = 0;
+      secciones.forEach((s, k) => { if (s.getBoundingClientRect().top <= limite) i = k; });
+      if (i === marcada) return;
+      marcada = i;
+      enlaces.forEach((a, k) => { if (k === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      indice.scrollTo({ left: enlaces[i].offsetLeft - indice.clientWidth / 2 + enlaces[i].offsetWidth / 2 });
+    };
+    window.addEventListener('scroll', marcar, { passive: true });
+    marcar();
+  });
+
+  /* ---------- Horario del menú: copiar el primer día con horario a los vacíos ---------- */
+  $$('[data-horario-copiar]').forEach(b => b.addEventListener('click', () => {
+    const dias = $$('.horario-dia', b.previousElementSibling).map(d => $$('input', d));
+    const modelo = dias.find(([abre, cierra]) => abre.value && cierra.value);
+    if (!modelo) { notificar('Primero escribe el horario de un día'); return; }
+    dias.forEach(([abre, cierra]) => { if (!abre.value && !cierra.value) { abre.value = modelo[0].value; cierra.value = modelo[1].value; } });
+    b.dispatchEvent(new Event('input', { bubbles: true }));
   }));
 
   /* ---------- Acciones con confirmación ---------- */

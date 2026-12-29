@@ -143,7 +143,38 @@ function qr_pagina_item_platillo(string $i, string $j, array $p): string
         . qr_pagina_entrada('menu', $ruta('nombre'), 'Platillo', (string) ($p['nombre'] ?? ''), ['max' => 120, 'placeholder' => 'Tacos al pastor', 'requerido' => true])
         . qr_pagina_entrada('menu', $ruta('precio'), 'Precio', (string) ($p['precio'] ?? ''), ['max' => 20, 'placeholder' => '95'])
         . qr_pagina_entrada('menu', $ruta('descripcion'), 'Descripción', (string) ($p['descripcion'] ?? ''), ['max' => 300, 'placeholder' => 'Orden de 4 con piña, cebolla y cilantro', 'completo' => true])
+        . qr_pagina_etiquetas_platillo($ruta, $p)
         . '</div>' . qr_pagina_boton_quitar('Quitar platillo') . '</div>';
+}
+
+/** Casillas de un platillo: sus etiquetas (Recomendado, Picante…) y «Agotado». */
+function qr_pagina_etiquetas_platillo(Closure $ruta, array $p): string
+{
+    $marcadas = array_filter((array) ($p['etiquetas'] ?? []), 'is_string');
+    $html = '<div class="campo campo-completo"><span class="etiqueta">Etiquetas <span class="opcional">(opcional)</span></span><div class="platillo-etiquetas">';
+    foreach (QR_PAGINA_ETIQUETAS_PLATILLO as $clave => $nombre) {
+        $html .= '<label class="check texto-chico"><input type="checkbox" name="' . qr_pagina_nombre('menu', $ruta('etiquetas')) . '[]" value="' . $clave . '"'
+            . (in_array($clave, $marcadas, true) ? ' checked' : '') . '> ' . e($nombre) . '</label>';
+    }
+    $html .= '<label class="check texto-chico platillo-agotado"><input type="checkbox" name="' . qr_pagina_nombre('menu', $ruta('agotado')) . '" value="1"'
+        . (!empty($p['agotado']) ? ' checked' : '') . '> Agotado por ahora</label>';
+    return $html . '</div></div>';
+}
+
+/** Horario de la semana del menú (pg[menu][horario][día][abre|cierra]): un renglón por día. */
+function qr_pagina_campos_horario(array $horario): string
+{
+    $html = '<p class="ayuda campo-completo">Deja vacío el día que no abres. Si cierras después de medianoche, escribe la hora de cierre tal cual (por ejemplo, 02:00).</p>'
+        . '<div class="horario-semana campo-completo" data-horario>';
+    foreach (QR_PAGINA_DIAS_SEMANA as $dia => $nombre) {
+        $h = is_array($horario[$dia] ?? null) ? $horario[$dia] : [];
+        $valor = fn(string $campo) => is_scalar($h[$campo] ?? null) ? e((string) $h[$campo]) : '';
+        $html .= '<div class="horario-dia"><span>' . e($nombre) . '</span>'
+            . '<input class="entrada" type="time" name="' . qr_pagina_nombre('menu', ['horario', (string) $dia, 'abre']) . '" value="' . $valor('abre') . '" aria-label="' . e($nombre) . ': abre">'
+            . '<span class="texto-gris">a</span>'
+            . '<input class="entrada" type="time" name="' . qr_pagina_nombre('menu', ['horario', (string) $dia, 'cierra']) . '" value="' . $valor('cierra') . '" aria-label="' . e($nombre) . ': cierra"></div>';
+    }
+    return $html . '</div><button type="button" class="boton boton-fantasma boton-chico campo-completo" data-horario-copiar>' . icono('copiar', 15) . ' Copiar el primer horario a los días vacíos</button>';
 }
 
 function qr_pagina_item_seccion(string $i, array $s): string
@@ -321,10 +352,23 @@ function qr_pagina_formularios(array $valores, array $guardados): void
                 foreach ($secciones as $i => $s) {
                     $items .= qr_pagina_item_seccion((string) $i, is_array($s) ? $s : []);
                 }
-                echo $grupo('Información del restaurante', 'Logo, nombre y descripción', 'edificio',
-                    $imagen('Logo') . $titulo('Nombre del restaurante o del menú', true, 'Taquería Don Chuy') . $descripcion('Horario, servicio a domicilio, etc.'));
-                echo $grupo('Menú', 'Secciones y platillos con su precio', 'comida',
-                    qr_pagina_lista('', $items, qr_pagina_item_seccion('__i__', []), '__i__', QR_PAGINA_MAX_SECCIONES, 'Agregar sección'));
+                echo $grupo('Información del restaurante', 'Fotos, nombre y descripción', 'edificio',
+                    qr_pagina_archivo($tipo, 'portada', 'Foto de fondo', $img, $ayudaImg . ' Va detrás del logo, en la parte de arriba: tu local o un platillo estrella. Mejor horizontal.', $actual('portada'), false)
+                    . $imagen('Logo', $ayudaImg . ' Se ve en círculo.')
+                    . $titulo('Nombre del restaurante o del menú', true, 'Taquería Don Chuy') . $descripcion('Servicio a domicilio, reservaciones, promociones…'));
+                echo $grupo('Menú', 'Secciones y platillos con su precio, etiquetas y agotados', 'comida',
+                    '<p class="ayuda campo-completo">Con dos secciones o más, la página muestra arriba un índice para saltar entre ellas.</p>'
+                    . qr_pagina_lista('', $items, qr_pagina_item_seccion('__i__', []), '__i__', QR_PAGINA_MAX_SECCIONES, 'Agregar sección'));
+                echo $grupo('Horario', 'Muestra si está abierto ahora y cuándo abre', 'reloj',
+                    qr_pagina_campos_horario(is_array($v['horario'] ?? null) ? $v['horario'] : []), false);
+                echo $grupo('Pedidos y ubicación', 'WhatsApp, teléfono y dirección: aparecen como botones', 'telefono',
+                    qr_pagina_entrada($tipo, ['whatsapp'], 'WhatsApp para pedidos', $val('whatsapp'), ['max' => 30, 'tipo' => 'tel', 'placeholder' => '55 1234 5678', 'ayuda' => 'A 10 dígitos o con lada internacional.'])
+                    . qr_pagina_entrada($tipo, ['telefono'], 'Teléfono', $val('telefono'), ['max' => 30, 'tipo' => 'tel', 'placeholder' => '55 1234 5678'])
+                    . qr_pagina_entrada($tipo, ['whatsapp_mensaje'], 'Mensaje inicial de WhatsApp', $val('whatsapp_mensaje'), ['max' => 500, 'placeholder' => 'Hola, quiero hacer un pedido', 'completo' => true])
+                    . qr_pagina_entrada($tipo, ['direccion'], 'Dirección', $val('direccion'), ['max' => 250, 'placeholder' => 'Calle 5 de Mayo 12, Centro', 'completo' => true]), false);
+                echo $grupo('Redes sociales', 'Enlaces a tus perfiles', 'compartir', qr_pagina_campos_redes($tipo, is_array($v['redes'] ?? null) ? $v['redes'] : []), false);
+                echo $grupo('Galería', 'Fotos de tus platillos y de tu local; se ven en grande al tocarlas', 'imagen',
+                    qr_pagina_campo_galeria($tipo, (array) ($g['imagenes'] ?? []), $img, $ayudaImg, false), false);
                 break;
 
             case 'cupon':

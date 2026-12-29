@@ -47,6 +47,46 @@ $prueba('Menú: secciones y platillos vacíos se ignoran', count($menu['campos']
 $prueba('Menú: sin platillos', $falla('menu', ['titulo' => 'X', 'secciones' => [['nombre' => 'Tacos', 'platillos' => []]]]) !== null);
 $prueba('Menú: platillo sin nombre', $falla('menu', ['titulo' => 'X', 'secciones' => [['nombre' => 'T', 'platillos' => [['precio' => '10']]]]]) !== null);
 $prueba('Menú: sección sin nombre', $falla('menu', ['titulo' => 'X', 'secciones' => [['nombre' => '', 'platillos' => [['nombre' => 'A']]]]]) !== null);
+
+// Menú: etiquetas, agotado, horario, cabecera y galería
+$menuMas = $pagina('menu', ['titulo' => 'Don Chuy', 'whatsapp' => '55 1234 5678', 'direccion' => 'Centro 1',
+    'redes' => ['instagram' => 'instagram.com/donchuy'],
+    'horario' => ['2' => ['abre' => '13:00', 'cierra' => '23:00'], '5' => ['abre' => '18:00', 'cierra' => '02:00'], '7' => ['abre' => '', 'cierra' => '']],
+    'secciones' => [
+        ['nombre' => 'Tacos', 'platillos' => [['nombre' => 'Pastor', 'etiquetas' => ['picante', 'inventada', 'recomendado'], 'agotado' => '1'], ['nombre' => 'Suadero']]],
+        ['nombre' => 'Bebidas <b>', 'platillos' => [['nombre' => 'Horchata']]],
+    ]], ['imagenes' => ['assets/uploads/paginas/' . str_repeat('c', 32) . '.png']])['campos'];
+$pastor = $menuMas['secciones'][0]['platillos'][0];
+$prueba('Menú: etiquetas válidas y en orden', $pastor['etiquetas'] === ['recomendado', 'picante'], json_encode($pastor['etiquetas']));
+$prueba('Menú: agotado', $pastor['agotado'] === true && $menuMas['secciones'][0]['platillos'][1]['agotado'] === false && $menuMas['secciones'][0]['platillos'][1]['etiquetas'] === []);
+$prueba('Menú: horario sin los días vacíos', $menuMas['horario'] === [2 => ['abre' => '13:00', 'cierra' => '23:00'], 5 => ['abre' => '18:00', 'cierra' => '02:00']], json_encode($menuMas['horario']));
+$prueba('Menú: día con una sola hora', $falla('menu', ['titulo' => 'X', 'horario' => ['1' => ['abre' => '13:00', 'cierra' => '']], 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]]) !== null);
+$prueba('Menú: abre y cierra a la misma hora', $falla('menu', ['titulo' => 'X', 'horario' => ['1' => ['abre' => '13:00', 'cierra' => '13:00']], 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]]) !== null);
+$prueba('Menú: hora inválida', $falla('menu', ['titulo' => 'X', 'horario' => ['1' => ['abre' => '25:00', 'cierra' => '13:00']], 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]]) !== null);
+$prueba('Menú: WhatsApp, redes y galería conservada', $menuMas['whatsapp'] === '5512345678' && isset($menuMas['redes']['instagram']) && count($menuMas['imagenes']) === 1 && $menu['campos']['imagenes'] === [] && $menu['campos']['horario'] === []);
+
+// Abierto ahora (2026-12-29 es martes; 2027-01-01, viernes)
+$estado = fn(string $momento) => qr_pagina_menu_estado($menuMas['horario'], new DateTimeImmutable($momento));
+$prueba('Menú: abierto en horario', $estado('2026-12-29 14:00') === ['abierto' => true, 'texto' => 'cierra a las 23:00']);
+$prueba('Menú: antes de abrir', $estado('2026-12-29 09:00') === ['abierto' => false, 'texto' => 'abre hoy a las 13:00']);
+$prueba('Menú: al cerrar, el siguiente día que abre', $estado('2026-12-29 23:00') === ['abierto' => false, 'texto' => 'abre el viernes a las 18:00'], json_encode($estado('2026-12-29 23:00')));
+$prueba('Menú: después de medianoche sigue abierto', $estado('2027-01-02 01:30') === ['abierto' => true, 'texto' => 'cierra a las 02:00']);
+$prueba('Menú: mañana', $estado('2027-01-01 03:00')['texto'] === 'abre hoy a las 18:00' && $estado('2026-12-28 20:00')['texto'] === 'abre mañana a las 13:00');
+$prueba('Menú: domingo a lunes de madrugada', qr_pagina_menu_estado([7 => ['abre' => '20:00', 'cierra' => '03:00']], new DateTimeImmutable('2026-12-28 02:00'))['abierto'] === true);
+$prueba('Menú: sin horario no hay estado', qr_pagina_menu_estado([]) === null);
+
+ob_start();
+qr_pagina_mostrar(['tipo_contenido' => 'menu', 'campos' => $menuMas, 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
+$paginaMenu = ob_get_clean();
+$prueba('Menú: contacto al final, sin «Guardar»', str_contains($paginaMenu, 'class="vcard-cabeza"') && strpos($paginaMenu, 'class="vcard-acciones"') > strpos($paginaMenu, 'id="menu-seccion-2"') && strpos($paginaMenu, 'class="vcard-redes"') > strpos($paginaMenu, 'id="menu-seccion-2"') && str_contains($paginaMenu, 'class="vcard-accion principal" href="https://wa.me/525512345678"')
+    && str_contains($paginaMenu, '>Instagram</span></a>') && !str_contains($paginaMenu, 'descargar=vcf'));
+$prueba('Menú: índice de secciones escapado', str_contains($paginaMenu, 'data-menu-indice') && str_contains($paginaMenu, 'href="#menu-seccion-2">Bebidas &lt;b&gt;</a>') && str_contains($paginaMenu, 'id="menu-seccion-2"'));
+$prueba('Menú: etiquetas y agotado en la página', str_contains($paginaMenu, '<li class="agotado">') && str_contains($paginaMenu, 'menu-etiqueta-picante') && str_contains($paginaMenu, '>Agotado</li>'));
+$prueba('Menú: horario, estado y galería', str_contains($paginaMenu, 'class="menu-estado') && str_contains($paginaMenu, '<h2>Horario</h2>') && substr_count($paginaMenu, '>Cerrado</span>') === 5 && str_contains($paginaMenu, 'data-visor'));
+ob_start();
+qr_pagina_mostrar(['tipo_contenido' => 'menu', 'campos' => $menu['campos'], 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
+$paginaMenu = ob_get_clean();
+$prueba('Menú: sin horario, galería ni índice con una sección', !str_contains($paginaMenu, 'menu-estado') && !str_contains($paginaMenu, '<h2>Horario</h2>') && !str_contains($paginaMenu, 'data-visor') && !str_contains($paginaMenu, 'data-menu-indice'));
 $prueba('Precio numérico con formato', qr_pagina_precio('95') === '$95' && qr_pagina_precio('1,250.5') === '$1,250.50');
 $prueba('Precio en texto se respeta', qr_pagina_precio('Desde 80') === 'Desde 80');
 

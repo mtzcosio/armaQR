@@ -146,12 +146,55 @@ function qr_pagina_galeria_html(array $imagenes): string
 /** Ícono de cada red de QR_PAGINA_REDES. */
 const QR_PAGINA_REDES_ICONO = ['facebook' => 'facebook', 'instagram' => 'instagram', 'tiktok' => 'tiktok', 'x' => 'red-x', 'youtube' => 'youtube', 'linkedin' => 'linkedin'];
 
+/** Emoji de cada etiqueta de platillo (QR_PAGINA_ETIQUETAS_PLATILLO). */
+const QR_PAGINA_ETIQUETAS_EMOJI = ['recomendado' => '⭐', 'nuevo' => '✨', 'picante' => '🌶️', 'vegetariano' => '🥦', 'vegano' => '🌱', 'sin_gluten' => '🌾'];
+
 /**
- * Encabezado de la vCard: foto de fondo (o el color de la página), foto o logo en círculo
- * encima, nombre y puesto, redes en íconos y una fila de acciones (guardar, WhatsApp, llamar,
- * correo, ubicación y compartir). Solo aparecen las acciones con dato capturado.
+ * ¿Está abierto según el horario del menú (qr_pagina_horario())? Devuelve null si no hay horario o
+ * ['abierto' => bool, 'texto' => "cierra a las 23:00" | "abre mañana a las 13:00"]. Un horario que
+ * cierra antes de abrir termina al día siguiente (también de domingo a lunes).
  */
-function qr_pagina_vcard_cabeza(array $c, string $titulo, string $base, Closure $enlace, string $modo): string
+function qr_pagina_menu_estado(array $horario, ?DateTimeImmutable $ahora = null): ?array
+{
+    if (!$horario) {
+        return null;
+    }
+    $ahora ??= new DateTimeImmutable();
+    $semana = 7 * 1440;
+    $minutos = fn(string $h) => (int) substr($h, 0, 2) * 60 + (int) substr($h, 3, 2);
+    $hoy = (int) $ahora->format('N');
+    $actual = ($hoy - 1) * 1440 + $minutos($ahora->format('H:i'));
+
+    $siguiente = null;
+    foreach ($horario as $dia => $h) {
+        $inicio = ((int) $dia - 1) * 1440 + $minutos($h['abre']);
+        $fin = ((int) $dia - 1) * 1440 + $minutos($h['cierra']) + ($h['cierra'] < $h['abre'] ? 1440 : 0);
+        // La semana pasada cuenta para lo que abrió el domingo y cierra el lunes de madrugada.
+        foreach ([$inicio - $semana, $inicio, $inicio + $semana] as $desplazado) {
+            if ($actual >= $desplazado && $actual < $desplazado + ($fin - $inicio)) {
+                return ['abierto' => true, 'texto' => 'cierra a las ' . $h['cierra']];
+            }
+            if ($desplazado > $actual && ($siguiente === null || $desplazado < $siguiente[0])) {
+                $siguiente = [$desplazado, $h['abre']];
+            }
+        }
+    }
+    $dias = intdiv($siguiente[0], 1440) - intdiv($actual, 1440);
+    $cuando = match ($dias) {
+        0 => 'hoy',
+        1 => 'mañana',
+        default => 'el ' . mb_strtolower(QR_PAGINA_DIAS_SEMANA[(intdiv($siguiente[0], 1440) % 7) + 1]),
+    };
+    return ['abierto' => false, 'texto' => "abre {$cuando} a las {$siguiente[1]}"];
+}
+
+/**
+ * Encabezado de la vCard y del menú: foto de fondo (o el color de la página), foto o logo en
+ * círculo encima, nombre y puesto. En la vCard lleva también las redes y las acciones
+ * (qr_pagina_vcard_contacto()); el menú las muestra al final, después de los platillos.
+ * $estado: HTML bajo el título (el «Abierto ahora» del menú).
+ */
+function qr_pagina_vcard_cabeza(array $c, string $titulo, string $base, Closure $enlace, string $modo, bool $conContacto = true, string $estado = ''): string
 {
     $html = '<header class="vcard-cabeza"><div class="vcard-fondo">';
     if (!empty($c['portada'])) {
@@ -166,7 +209,21 @@ function qr_pagina_vcard_cabeza(array $c, string $titulo, string $base, Closure 
     if ($sub !== '') {
         $html .= '<p class="vcard-sub">' . e($sub) . '</p>';
     }
+    $html .= $estado;
+    if ($conContacto) {
+        $html .= qr_pagina_vcard_contacto($c, $titulo, $base, $enlace, $modo, true);
+    }
+    return $html . '</header>';
+}
 
+/**
+ * Redes en íconos y fila de acciones (guardar, WhatsApp, llamar, correo, ubicación y compartir).
+ * Solo aparecen las acciones con dato capturado. $guardar: el botón de guardar contacto (.vcf),
+ * solo en la vCard; sin él, WhatsApp es el botón principal.
+ */
+function qr_pagina_vcard_contacto(array $c, string $titulo, string $base, Closure $enlace, string $modo, bool $guardar): string
+{
+    $html = '';
     $redes = '';
     foreach ((array) ($c['redes'] ?? []) as $red => $url) {
         if (isset(QR_PAGINA_REDES[$red]) && is_string($url)) {
@@ -178,9 +235,9 @@ function qr_pagina_vcard_cabeza(array $c, string $titulo, string $base, Closure 
     }
 
     $accion = fn(string $href, string $icono, string $texto, string $clase = 'vcard-accion') => $enlace($href, '<span class="vcard-accion-icono">' . icono($icono, 22) . '</span>' . e($texto), $clase);
-    $acciones = $accion($base . '?descargar=vcf', 'descargar', 'Guardar', 'vcard-accion principal');
+    $acciones = $guardar ? $accion($base . '?descargar=vcf', 'descargar', 'Guardar', 'vcard-accion principal') : '';
     if (($c['whatsapp'] ?? '') !== '') {
-        $acciones .= $accion(qr_pagina_whatsapp_url($c['whatsapp'], (string) ($c['whatsapp_mensaje'] ?? '')), 'whatsapp', 'WhatsApp');
+        $acciones .= $accion(qr_pagina_whatsapp_url($c['whatsapp'], (string) ($c['whatsapp_mensaje'] ?? '')), 'whatsapp', 'WhatsApp', $guardar ? 'vcard-accion' : 'vcard-accion principal');
     }
     if (($c['telefono'] ?? '') !== '') {
         $acciones .= $accion('tel:' . preg_replace('/[^\d+]/', '', $c['telefono']), 'telefono', 'Llamar');
@@ -195,7 +252,7 @@ function qr_pagina_vcard_cabeza(array $c, string $titulo, string $base, Closure 
     $acciones .= '<button class="vcard-accion" type="button"' . ($modo === 'telefono' ? ' aria-disabled="true"' : ' data-compartir data-compartir-titulo="' . e($titulo) . '"') . '>'
         . '<span class="vcard-accion-icono">' . icono('compartir', 22) . '</span>Compartir</button>';
 
-    return $html . '<div class="vcard-acciones">' . $acciones . '</div></header>';
+    return $html . '<div class="vcard-acciones">' . $acciones . '</div>';
 }
 
 /**
@@ -240,6 +297,11 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
     <?php else: ?>
     <?php if ($tipo === 'vcard'): ?>
       <?= qr_pagina_vcard_cabeza($c, $titulo, $base, $enlace, $modo) ?>
+    <?php elseif ($tipo === 'menu'):
+      $estado = qr_pagina_menu_estado((array) ($c['horario'] ?? []));
+      $estadoHtml = $estado === null ? '' : '<p class="menu-estado' . ($estado['abierto'] ? ' abierto' : '') . '"><span aria-hidden="true"></span><strong>'
+          . ($estado['abierto'] ? 'Abierto ahora' : 'Cerrado') . '</strong> · ' . e($estado['texto']) . '</p>'; ?>
+      <?= qr_pagina_vcard_cabeza($c, $titulo, $base, $enlace, $modo, false, $estadoHtml) ?>
     <?php else: ?>
     <?php if (!empty($c['imagen']) && $portada): ?>
       <img class="micrositio-portada" src="<?= e(qr_pagina_url_archivo($c['imagen'])) ?>" alt="">
@@ -315,20 +377,64 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
 
         case 'menu':
           if (!$c['secciones']) echo qr_pagina_vacio('Agrega platillos para ver tu menú.', 'comida');
-          foreach ($c['secciones'] as $s): ?>
-            <section class="micrositio-seccion">
+          // Índice fijo arriba para saltar entre secciones (el JS desplaza la página y marca la sección visible).
+          if (count($c['secciones']) > 1): ?>
+            <nav class="menu-indice" aria-label="Secciones del menú" data-menu-indice>
+              <?php foreach ($c['secciones'] as $i => $s): ?><a href="#menu-seccion-<?= $i + 1 ?>"><?= e($s['nombre']) ?></a><?php endforeach; ?>
+            </nav>
+          <?php endif;
+          foreach ($c['secciones'] as $i => $s): ?>
+            <section class="micrositio-seccion" id="menu-seccion-<?= $i + 1 ?>">
               <h2><?= e($s['nombre']) ?></h2>
               <ul class="micrositio-menu">
-                <?php foreach ($s['platillos'] as $p): ?>
-                  <li>
-                    <div><strong><?= e($p['nombre']) ?></strong><?php if ($p['descripcion'] !== ''): ?><p><?= e($p['descripcion']) ?></p><?php endif; ?></div>
+                <?php foreach ($s['platillos'] as $p): $agotado = !empty($p['agotado']); ?>
+                  <li<?= $agotado ? ' class="agotado"' : '' ?>>
+                    <div>
+                      <strong><?= e($p['nombre']) ?></strong>
+                      <?php if ($p['descripcion'] !== ''): ?><p><?= e($p['descripcion']) ?></p><?php endif; ?>
+                      <?php if (!empty($p['etiquetas']) || $agotado): ?>
+                        <ul class="menu-etiquetas">
+                          <?php if ($agotado): ?><li class="menu-etiqueta-agotado">Agotado</li><?php endif; ?>
+                          <?php foreach ((array) ($p['etiquetas'] ?? []) as $et): if (!isset(QR_PAGINA_ETIQUETAS_PLATILLO[$et])) continue; ?>
+                            <li class="menu-etiqueta-<?= e($et) ?>"><span aria-hidden="true"><?= QR_PAGINA_ETIQUETAS_EMOJI[$et] ?></span> <?= e(QR_PAGINA_ETIQUETAS_PLATILLO[$et]) ?></li>
+                          <?php endforeach; ?>
+                        </ul>
+                      <?php endif; ?>
+                    </div>
                     <?php if ($p['precio'] !== ''): ?><span class="micrositio-precio"><?= e(qr_pagina_precio($p['precio'])) ?></span><?php endif; ?>
                   </li>
                 <?php endforeach; ?>
               </ul>
             </section>
           <?php endforeach;
-          break;
+          if (!empty($c['imagenes'])): ?>
+            <section class="micrositio-seccion">
+              <h2>Galería</h2>
+              <?= qr_pagina_galeria_html((array) $c['imagenes']) ?>
+            </section>
+          <?php endif;
+          if (!empty($c['horario'])): $hoy = (int) date('N'); ?>
+            <section class="micrositio-seccion">
+              <h2>Horario</h2>
+              <ul class="menu-horario">
+                <?php foreach (QR_PAGINA_DIAS_SEMANA as $dia => $nombre): $h = $c['horario'][$dia] ?? null; ?>
+                  <li<?= $dia === $hoy ? ' class="hoy"' : '' ?>><span><?= e($nombre) ?><?= $dia === $hoy ? ' <small>(hoy)</small>' : '' ?></span><span><?= $h ? e($h['abre'] . ' a ' . $h['cierra']) : 'Cerrado' ?></span></li>
+                <?php endforeach; ?>
+              </ul>
+            </section>
+          <?php endif;
+          // Contacto al final, después del menú: acciones, redes, dirección y teléfono. ?>
+            <section class="micrositio-seccion menu-contacto">
+              <h2>Contacto</h2>
+              <?= qr_pagina_vcard_contacto($c, $titulo, $base, $enlace, $modo, false) ?>
+          <?php if (($c['direccion'] ?? '') !== '' || ($c['telefono'] ?? '') !== ''): ?>
+            <ul class="micrositio-datos">
+              <?php if (($c['direccion'] ?? '') !== ''): ?><li><span>Dirección</span><a href="<?= e(qr_pagina_mapa($c['direccion'])) ?>" rel="noopener"><?= e($c['direccion']) ?></a></li><?php endif; ?>
+              <?php if (($c['telefono'] ?? '') !== ''): ?><li><span>Teléfono</span><a href="tel:<?= e(preg_replace('/[^\d+]/', '', $c['telefono'])) ?>"><?= e($c['telefono']) ?></a></li><?php endif; ?>
+            </ul>
+          <?php endif; ?>
+            </section>
+          <?php break;
 
         case 'cupon':
           $vencido = $c['vigencia'] !== '' && $c['vigencia'] < date('Y-m-d'); ?>
