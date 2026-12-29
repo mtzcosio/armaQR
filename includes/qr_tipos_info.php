@@ -52,7 +52,7 @@ function qr_tipo_info(string $tipo): ?array
         'menu' => [
             'titulo' => 'Código QR para menú de restaurante',
             'intro' => 'Crea el menú de tu restaurante, café o taquería con secciones, platillos, descripciones y precios, con foto de fondo, tu logo y botones para pedir por WhatsApp, llamar o llegar. Muestra si estás abierto ahora, marca platillos recomendados o picantes y avisa cuando algo se agota. Todo lo cambias desde tu cuenta, sin reimprimir los porta-menús.',
-            'incluye' => ['Foto de fondo, logo, redes sociales y botones de WhatsApp, llamar, ubicación y compartir', 'Secciones con un índice fijo arriba para saltar entre ellas', 'Platillos con descripción, precio, etiquetas (Recomendado, Picante, Vegetariano…) y «Agotado»', 'Horario de la semana con aviso de «Abierto ahora» o «Cerrado»', 'Galería de fotos con visor'],
+            'incluye' => ['Foto de fondo, logo, redes sociales y botones de WhatsApp, llamar, ubicación y compartir', 'Secciones con un índice fijo arriba para saltar entre ellas', 'Platillos con descripción, precio, etiquetas (Recomendado, Picante, Vegetariano…) y «Agotado»', 'Horario de la semana con aviso de «Abierto ahora» o «Cerrado»', 'Galería de fotos con visor', 'Botón para que te califiquen en Google Maps'],
             'usos' => ['Mesas de restaurantes y cafés', 'Puestos y food trucks', 'Servicio a domicilio', 'Barras y bares'],
             'notas' => ['Admite hasta ' . QR_PAGINA_MAX_PLATILLOS . ' platillos. Los precios se muestran en pesos.'],
         ],
@@ -191,7 +191,7 @@ function qr_tipo_ejemplo_datos(string $tipo): array
              'imagenes' => [$a('casa-fachada.svg'), $a('casa-sala.svg'), $a('casa-cocina.svg'), $a('casa-jardin.svg')]]],
         'menu' => [['pg' => ['menu' => ['titulo' => 'Taquería Don Chuy', 'descripcion' => 'Tacos al carbón desde 1998. Servicio a domicilio en la colonia: pide por WhatsApp.',
             'whatsapp' => '55 1234 5678', 'whatsapp_mensaje' => 'Hola, quiero hacer un pedido', 'telefono' => '55 1234 5678',
-            'direccion' => 'Calle 5 de Mayo 12, Centro, CDMX',
+            'direccion' => 'Calle 5 de Mayo 12, Centro, CDMX', 'resena' => 'https://g.page/r/ejemplo/review',
             'redes' => ['instagram' => 'https://www.instagram.com/example', 'facebook' => 'https://www.facebook.com/example', 'tiktok' => 'https://www.tiktok.com/@example'],
             'horario' => array_fill_keys([2, 3, 4, 5, 6, 7], ['abre' => '13:00', 'cierra' => '23:00']),
             'secciones' => [

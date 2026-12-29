@@ -49,7 +49,7 @@ $prueba('Menú: platillo sin nombre', $falla('menu', ['titulo' => 'X', 'seccione
 $prueba('Menú: sección sin nombre', $falla('menu', ['titulo' => 'X', 'secciones' => [['nombre' => '', 'platillos' => [['nombre' => 'A']]]]]) !== null);
 
 // Menú: etiquetas, agotado, horario, cabecera y galería
-$menuMas = $pagina('menu', ['titulo' => 'Don Chuy', 'whatsapp' => '55 1234 5678', 'direccion' => 'Centro 1',
+$menuMas = $pagina('menu', ['titulo' => 'Don Chuy', 'whatsapp' => '55 1234 5678', 'direccion' => 'Centro 1', 'resena' => 'g.page/r/abc123/review',
     'redes' => ['instagram' => 'instagram.com/donchuy'],
     'horario' => ['2' => ['abre' => '13:00', 'cierra' => '23:00'], '5' => ['abre' => '18:00', 'cierra' => '02:00'], '7' => ['abre' => '', 'cierra' => '']],
     'secciones' => [
@@ -64,6 +64,12 @@ $prueba('Menú: día con una sola hora', $falla('menu', ['titulo' => 'X', 'horar
 $prueba('Menú: abre y cierra a la misma hora', $falla('menu', ['titulo' => 'X', 'horario' => ['1' => ['abre' => '13:00', 'cierra' => '13:00']], 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]]) !== null);
 $prueba('Menú: hora inválida', $falla('menu', ['titulo' => 'X', 'horario' => ['1' => ['abre' => '25:00', 'cierra' => '13:00']], 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]]) !== null);
 $prueba('Menú: WhatsApp, redes y galería conservada', $menuMas['whatsapp'] === '5512345678' && isset($menuMas['redes']['instagram']) && count($menuMas['imagenes']) === 1 && $menu['campos']['imagenes'] === [] && $menu['campos']['horario'] === []);
+
+$prueba('Menú: enlace para calificar en Google', $menuMas['resena'] === 'https://g.page/r/abc123/review' && $menu['campos']['resena'] === ''
+    && $pagina('menu', ['titulo' => 'X', 'resena' => 'https://maps.app.goo.gl/AbC', 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]])['campos']['resena'] === 'https://maps.app.goo.gl/AbC'
+    && $pagina('menu', ['titulo' => 'X', 'resena' => 'https://search.google.com/local/writereview?placeid=ChIJ', 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]])['campos']['resena'] !== '');
+$prueba('Menú: calificar solo con enlaces de Google', $falla('menu', ['titulo' => 'X', 'resena' => 'https://google.com.evil.mx/review', 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]]) !== null
+    && $falla('menu', ['titulo' => 'X', 'resena' => 'javascript:alert(1)', 'secciones' => [['nombre' => 'T', 'platillos' => [['nombre' => 'A']]]]]) !== null);
 
 // Abierto ahora (2026-12-29 es martes; 2027-01-01, viernes)
 $estado = fn(string $momento) => qr_pagina_menu_estado($menuMas['horario'], new DateTimeImmutable($momento));
@@ -82,11 +88,13 @@ $prueba('Menú: contacto al final, sin «Guardar»', str_contains($paginaMenu, '
     && str_contains($paginaMenu, '>Instagram</span></a>') && !str_contains($paginaMenu, 'descargar=vcf'));
 $prueba('Menú: índice de secciones escapado', str_contains($paginaMenu, 'data-menu-indice') && str_contains($paginaMenu, 'href="#menu-seccion-2">Bebidas &lt;b&gt;</a>') && str_contains($paginaMenu, 'id="menu-seccion-2"'));
 $prueba('Menú: etiquetas y agotado en la página', str_contains($paginaMenu, '<li class="agotado">') && str_contains($paginaMenu, 'menu-etiqueta-picante') && str_contains($paginaMenu, '>Agotado</li>'));
+$prueba('Menú: botón para calificar en Google', str_contains($paginaMenu, 'class="menu-resena"') && str_contains($paginaMenu, 'href="https://g.page/r/abc123/review"')
+    && strpos($paginaMenu, 'class="menu-resena"') < strpos($paginaMenu, 'class="vcard-acciones"'));
 $prueba('Menú: horario, estado y galería', str_contains($paginaMenu, 'class="menu-estado') && str_contains($paginaMenu, '<h2>Horario</h2>') && substr_count($paginaMenu, '>Cerrado</span>') === 5 && str_contains($paginaMenu, 'data-visor'));
 ob_start();
 qr_pagina_mostrar(['tipo_contenido' => 'menu', 'campos' => $menu['campos'], 'codigo_corto' => 'abc234', 'diseno' => '{}', 'marca_agua' => 0, 'activo' => 1]);
 $paginaMenu = ob_get_clean();
-$prueba('Menú: sin horario, galería ni índice con una sección', !str_contains($paginaMenu, 'menu-estado') && !str_contains($paginaMenu, '<h2>Horario</h2>') && !str_contains($paginaMenu, 'data-visor') && !str_contains($paginaMenu, 'data-menu-indice'));
+$prueba('Menú: sin horario, galería ni índice con una sección', !str_contains($paginaMenu, 'menu-estado') && !str_contains($paginaMenu, '<h2>Horario</h2>') && !str_contains($paginaMenu, 'data-visor') && !str_contains($paginaMenu, 'data-menu-indice') && !str_contains($paginaMenu, 'menu-resena'));
 $prueba('Precio numérico con formato', qr_pagina_precio('95') === '$95' && qr_pagina_precio('1,250.5') === '$1,250.50');
 $prueba('Precio en texto se respeta', qr_pagina_precio('Desde 80') === 'Desde 80');
 

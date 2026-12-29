@@ -27,6 +27,7 @@ function icono(string $nombre, int $tam = 18): string
         'editar'     => '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
         'correo'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
         'externo'    => '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+        'estrella'   => '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
         'check'      => '<path d="m5 12 4.5 4.5L19 7"/>',
         'x'          => '<path d="M6 6l12 12M18 6 6 18"/>',
         'menu'       => '<path d="M4 6h16M4 12h16M4 18h16"/>',

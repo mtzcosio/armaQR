@@ -423,6 +423,14 @@ function qr_pagina_mostrar(array $qr, string $modo = 'publico'): void
               </ul>
             </section>
           <?php endif;
+          if (($c['resena'] ?? '') !== ''): ?>
+            <section class="menu-resena">
+              <span class="menu-resena-estrellas" aria-hidden="true"><?= str_repeat(icono('estrella', 22), 5) ?></span>
+              <h2>¿Te gustó? Califícanos en Google</h2>
+              <p class="micrositio-letra-chica">Tu opinión nos ayuda a que más personas nos encuentren.</p>
+              <?= $enlace($c['resena'], icono('estrella', 18) . ' Calificar en Google Maps', 'micrositio-boton', ' target="_blank"') ?>
+            </section>
+          <?php endif;
           // Contacto al final, después del menú: acciones, redes, dirección y teléfono. ?>
             <section class="micrositio-seccion menu-contacto">
               <h2>Contacto</h2>

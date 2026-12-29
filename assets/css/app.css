@@ -848,6 +848,11 @@ fieldset.sin-borde:disabled { opacity: .6; }
 .menu-horario small { font-weight: 500; color: var(--gris); }
 .menu-contacto { display: grid; gap: 14px; }
 .menu-contacto .vcard-acciones { margin-top: 0; padding-top: 6px; border-top: 0; }
+.menu-resena { display: grid; justify-items: center; gap: 8px; padding: 20px 18px; border-radius: var(--r); background: var(--acento-suave); text-align: center; }
+.menu-resena h2 { margin: 0; font-family: var(--fuente-titulo); font-size: 20px; }
+.menu-resena-estrellas { display: flex; gap: 2px; color: var(--ambar); }
+.menu-resena-estrellas svg { fill: currentColor; }
+.menu-resena .micrositio-boton { width: 100%; }
 .platillo-etiquetas { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .platillo-etiquetas .check { font-size: 13.5px; }
 .platillo-agotado { color: var(--rojo); font-weight: 600; }

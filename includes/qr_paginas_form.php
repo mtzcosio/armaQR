@@ -367,6 +367,10 @@ function qr_pagina_formularios(array $valores, array $guardados): void
                     . qr_pagina_entrada($tipo, ['whatsapp_mensaje'], 'Mensaje inicial de WhatsApp', $val('whatsapp_mensaje'), ['max' => 500, 'placeholder' => 'Hola, quiero hacer un pedido', 'completo' => true])
                     . qr_pagina_entrada($tipo, ['direccion'], 'Dirección', $val('direccion'), ['max' => 250, 'placeholder' => 'Calle 5 de Mayo 12, Centro', 'completo' => true]), false);
                 echo $grupo('Redes sociales', 'Enlaces a tus perfiles', 'compartir', qr_pagina_campos_redes($tipo, is_array($v['redes'] ?? null) ? $v['redes'] : []), false);
+                echo $grupo('Calificaciones en Google', 'Un botón para que te dejen su reseña en Google Maps', 'estrella',
+                    qr_pagina_entrada($tipo, ['resena'], 'Enlace para calificar en Google', $val('resena'), ['max' => 2048, 'modo' => 'url', 'completo' => true,
+                        'placeholder' => 'https://g.page/r/…/review',
+                        'ayuda' => 'En tu Perfil de Negocio de Google (búscalo en Google o en la app de Maps) elige «Pedir reseñas» y copia el enlace.']), false);
                 echo $grupo('Galería', 'Fotos de tus platillos y de tu local; se ven en grande al tocarlas', 'imagen',
                     qr_pagina_campo_galeria($tipo, (array) ($g['imagenes'] ?? []), $img, $ayudaImg, false), false);
                 break;

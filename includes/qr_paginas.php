@@ -209,6 +209,20 @@ function qr_pagina_video_incrustado(string $url): ?string
     return null;
 }
 
+/** Dominios aceptados en el enlace para calificar en Google (Maps, Perfil de Negocio y sus enlaces cortos). */
+const QR_PAGINA_DOMINIOS_GOOGLE = ['google.com', 'google.com.mx', 'g.page', 'goo.gl', 'g.co'];
+
+/** Enlace para dejar una reseña en Google: '' si viene vacío; tiene que ser de un dominio de Google. */
+function qr_pagina_url_resena(string $valor): string
+{
+    $url = qr_pagina_url($valor, 'el enlace para calificar en Google');
+    if ($url !== '' && !qr_pagina_url_de($url, QR_PAGINA_DOMINIOS_GOOGLE)) {
+        qr_pagina_falta('Revisa el enlace para calificar en Google: debe ser de Google Maps o de tu Perfil de Negocio (por ejemplo, https://g.page/r/…/review).');
+        return '';
+    }
+    return $url;
+}
+
 /** Número de WhatsApp: solo dígitos, de 10 a 15 ('' si viene vacío). */
 function qr_pagina_whatsapp(string $valor, string $etiqueta): string
 {
@@ -552,6 +566,7 @@ function qr_pagina_campos(string $tipo, array $v, array $subidos, array $anterio
                   'whatsapp' => qr_pagina_whatsapp($t('whatsapp', 30), 'el número de WhatsApp'),
                   'whatsapp_mensaje' => $t('whatsapp_mensaje', 500),
                   'direccion' => $t('direccion', 250), 'redes' => qr_pagina_redes($v),
+                  'resena' => qr_pagina_url_resena($t('resena', 2048)),
                   'horario' => qr_pagina_horario($v), 'secciones' => []];
             if ($c['titulo'] === '') {
                 qr_pagina_falta('Escribe el nombre de tu restaurante o del menú.');
